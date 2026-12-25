@@ -51,7 +51,7 @@ export const LegalScreen: React.FC<LegalScreenProps> = ({
               <div>
                 <h2 className="font-display text-lg font-extrabold text-white">ZYNTRA PUZZLES</h2>
                 <p className="text-[11px] text-amber-300 font-bold">PLAY • SOLVE • UNLOCK • EXPLORE</p>
-                <p className="text-[10px] text-slate-300 mt-0.5">Version 1.0.2 · Dev Zyntra Puzzles</p>
+                <p className="text-[10px] text-slate-300 mt-0.5">Version 1.0.2 · BRS Gaming Studio</p>
               </div>
             </div>
 
@@ -61,9 +61,9 @@ export const LegalScreen: React.FC<LegalScreenProps> = ({
                 <span>About the Game</span>
               </div>
               <p>
-                Zyntra Puzzles is a 20-game fantasy puzzle collection featuring progressive levels,
+                Zyntra Puzzles is a 21-game puzzle collection featuring progressive levels,
                 star collection, daily spin wheel, missions, virtual coin shop, and visual themes
-                — playable immediately with no account login required.
+                — playable offline anytime with no account login required.
               </p>
             </div>
 
@@ -72,9 +72,9 @@ export const LegalScreen: React.FC<LegalScreenProps> = ({
                 <Mail className="w-4 h-4" />
                 <span>Official Developer Contact</span>
               </div>
-              <p>Developer: <strong className="text-white">Dev Zyntra Puzzles</strong></p>
+              <p>Developer: <strong className="text-white">BRS Gaming Studio</strong></p>
               <p>Email: <strong className="text-cyan-200">teamjsrofficial517@gmail.com</strong></p>
-              <p className="text-[10px] text-slate-400 mt-1">© 2026 Dev Zyntra Puzzles. All rights reserved.</p>
+              <p className="text-[10px] text-slate-400 mt-1">© 2026 BRS Gaming Studio. All rights reserved.</p>
             </div>
 
             {onNavigate && (
@@ -93,7 +93,7 @@ export const LegalScreen: React.FC<LegalScreenProps> = ({
               <ShieldCheck className="w-4 h-4" />
               <span>Privacy Policy — ZYNTRA PUZZLES</span>
             </div>
-            <p className="text-[10px] text-slate-400">Effective Date: 2026 · Developer: Dev Zyntra Puzzles</p>
+            <p className="text-[10px] text-slate-400">Effective Date: 2026 · Developer: BRS Gaming Studio</p>
             <section>
               <h3 className="font-bold text-white mb-1">1. Instant Guest Access &amp; Local Storage</h3>
               <p>Zyntra Puzzles does not require Google Sign-In, email registration, or passwords to play. Game progress, virtual coins, gems, themes, stars, and settings are stored locally on your device.</p>
@@ -107,8 +107,8 @@ export const LegalScreen: React.FC<LegalScreenProps> = ({
               <p>Virtual rewards (such as +30 Coins, extra moves, hints, or extra spins) are granted only after a rewarded ad callback completes. If no ad is available or an ad is closed early, no reward is credited.</p>
             </section>
             <section>
-              <h3 className="font-bold text-white mb-1">4. Internet Connection &amp; Guest Play</h3>
-              <p>Zyntra Puzzles requires an active internet connection for advertising and live checks — it is not an offline-only game. No Google Sign-In, account login, or online leaderboard is required; your progress is stored locally on your device.</p>
+              <h3 className="font-bold text-white mb-1">4. Offline Gameplay &amp; Guest Play</h3>
+              <p>Core puzzle games and local saved progress work offline without blocking gameplay. An internet connection is only used for optional advertising. No Google Sign-In, account login, or online leaderboard is required.</p>
             </section>
             <section>
               <h3 className="font-bold text-white mb-1">5. Children’s Privacy &amp; Your Rights</h3>
@@ -137,7 +137,7 @@ export const LegalScreen: React.FC<LegalScreenProps> = ({
             </section>
             <section>
               <h3 className="font-bold text-white mb-1">4. Contact</h3>
-              <p>Questions? Reach Dev Zyntra Puzzles at <strong className="text-cyan-200">teamjsrofficial517@gmail.com</strong>.</p>
+              <p>Questions? Reach BRS Gaming Studio at <strong className="text-cyan-200">teamjsrofficial517@gmail.com</strong>.</p>
             </section>
           </div>
         )}

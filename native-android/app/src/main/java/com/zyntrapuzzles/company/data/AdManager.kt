@@ -34,9 +34,12 @@ class AdManager(private val context: Context) {
     private var isShowingRewarded = false
     private var initialized = false
     private var initializing = false
+    private var initStartedAtMs = 0L
     private var userConsentGranted = true
     private var rewardedRetryCount = 0
     private var interstitialRetryCount = 0
+    private var rewardedLoadStartedAtMs = 0L
+    private var interstitialLoadStartedAtMs = 0L
 
     fun updateConsent(granted: Boolean) {
         userConsentGranted = granted
@@ -56,29 +59,36 @@ class AdManager(private val context: Context) {
 
     fun initialize(consentGranted: Boolean = userConsentGranted) {
         userConsentGranted = consentGranted
-        if (initialized || initializing) return
+        val now = System.currentTimeMillis()
+        if (initialized) return
+        if (initializing && (now - initStartedAtMs) < 15_000L) return
         if (!_online.value) {
+            initializing = false
             _sdkStatus.value = "Waiting for Internet"
             return
         }
         initializing = true
+        initStartedAtMs = now
         _sdkStatus.value = "Initializing..."
         mainHandler.post {
             runCatching {
+                runCatching { StartAppAd.disableSplash() }
                 StartAppSDK.setTestAdsEnabled(false)
                 StartAppSDK.initParams(appContext, BuildConfig.STARTIO_APP_ID)
                     .setReturnAdsEnabled(false)
                     .setCallback {
                         mainHandler.post {
-                            initializing = false
-                            initialized = true
-                            _sdkReady.value = true
-                            _sdkStatus.value = "Active"
-                            StartAppSDK.setTestAdsEnabled(false)
-                            _bannerReloadTick.value = _bannerReloadTick.value + 1
-                            if (_online.value) {
-                                preloadRewarded()
-                                preloadInterstitial()
+                            if (!initialized) {
+                                initializing = false
+                                initialized = true
+                                _sdkReady.value = true
+                                _sdkStatus.value = "Active"
+                                StartAppSDK.setTestAdsEnabled(false)
+                                _bannerReloadTick.value = _bannerReloadTick.value + 1
+                                if (_online.value) {
+                                    preloadRewarded()
+                                    preloadInterstitial()
+                                }
                             }
                         }
                     }
@@ -90,6 +100,21 @@ class AdManager(private val context: Context) {
                     System.currentTimeMillis(),
                     userConsentGranted
                 )
+                // Fallback if Start.io config callback is delayed on some networks
+                mainHandler.postDelayed({
+                    if (initializing && !initialized) {
+                        initializing = false
+                        initialized = true
+                        _sdkReady.value = true
+                        _sdkStatus.value = "Active"
+                        StartAppSDK.setTestAdsEnabled(false)
+                        _bannerReloadTick.value = _bannerReloadTick.value + 1
+                        if (_online.value) {
+                            preloadRewarded()
+                            preloadInterstitial()
+                        }
+                    }
+                }, 5_000L)
             }.onFailure { err ->
                 initializing = false
                 initialized = false
@@ -104,18 +129,25 @@ class AdManager(private val context: Context) {
 
     fun initializeOrRetry(consentGranted: Boolean = userConsentGranted) {
         userConsentGranted = consentGranted
-        if (!initialized) {
-            initialize(consentGranted)
-            return
-        }
         if (!_online.value) {
             _bannerStatus.value = "No Internet"
             _rewardedStatus.value = "No Internet"
             _interstitialStatus.value = "No Internet"
             return
         }
+        if (!initialized) {
+            initialize(consentGranted)
+            return
+        }
         rewardedRetryCount = 0
         interstitialRetryCount = 0
+        val now = System.currentTimeMillis()
+        if (isLoadingRewarded && (now - rewardedLoadStartedAtMs) > 20_000L) {
+            isLoadingRewarded = false
+        }
+        if (isLoadingInterstitial && (now - interstitialLoadStartedAtMs) > 20_000L) {
+            isLoadingInterstitial = false
+        }
         _bannerReloadTick.value = _bannerReloadTick.value + 1
         preloadRewarded()
         preloadInterstitial()
@@ -130,8 +162,11 @@ class AdManager(private val context: Context) {
             _rewardedStatus.value = "No Internet"
             return
         }
-        if (isLoadingRewarded || rewardedAdObj?.isReady == true) return
+        val now = System.currentTimeMillis()
+        if (rewardedAdObj?.isReady == true) return
+        if (isLoadingRewarded && (now - rewardedLoadStartedAtMs) < 25_000L) return
         isLoadingRewarded = true
+        rewardedLoadStartedAtMs = now
         _rewardedStatus.value = "Loading..."
 
         mainHandler.post {
@@ -180,8 +215,11 @@ class AdManager(private val context: Context) {
             _interstitialStatus.value = "No Internet"
             return
         }
-        if (isLoadingInterstitial || interstitialAdObj?.isReady == true) return
+        val now = System.currentTimeMillis()
+        if (interstitialAdObj?.isReady == true) return
+        if (isLoadingInterstitial && (now - interstitialLoadStartedAtMs) < 25_000L) return
         isLoadingInterstitial = true
+        interstitialLoadStartedAtMs = now
         _interstitialStatus.value = "Loading..."
 
         mainHandler.post {

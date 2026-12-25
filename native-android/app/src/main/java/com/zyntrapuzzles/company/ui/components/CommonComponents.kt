@@ -285,6 +285,7 @@ fun RealAdMobBanner(modifier: Modifier = Modifier) {
             bannerCollapsed = false
             failedAttempts = 0
             AdManager.setBannerStatus("Loading...")
+            kotlinx.coroutines.delay(150L)
             runCatching { banner.loadAd() }
                 .onFailure {
                     adLoaded = false
@@ -422,6 +423,13 @@ fun VictoryDialog(
     onNextStage: () -> Unit,
     onHome: () -> Unit
 ) {
+    var celebrate by remember(payload.title, payload.stage) { mutableStateOf(false) }
+    LaunchedEffect(payload.title, payload.stage) { celebrate = true }
+    val starPop by animateFloatAsState(
+        targetValue = if (celebrate) 1f else 0.45f,
+        animationSpec = spring(dampingRatio = 0.45f, stiffness = 280f),
+        label = "victoryPop"
+    )
     Dialog(onDismissRequest = onHome) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -432,13 +440,13 @@ fun VictoryDialog(
                 .border(2.dp, ZyntraColors.Gold, RoundedCornerShape(26.dp))
                 .padding(20.dp)
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.scale(starPop)) {
                 repeat(3) { i ->
                     Icon(
                         Icons.Filled.Star,
                         null,
                         tint = if (i < payload.stars) ZyntraColors.Gold else Color(0x33FFFFFF),
-                        modifier = Modifier.size(if (i == 1) 42.dp else 32.dp)
+                        modifier = Modifier.size(if (i == 1) 46.dp else 34.dp)
                     )
                 }
             }
@@ -446,10 +454,26 @@ fun VictoryDialog(
             Text(payload.title, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(6.dp))
             Text("Score: ${payload.score}  ·  Best: ${payload.bestScore}", color = ZyntraColors.Cyan, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("+${payload.coinsEarned} Coins", color = ZyntraColors.Gold, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                Text("+${payload.xpEarned} XP", color = ZyntraColors.EmeraldLight, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.scale(starPop)) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0x33FBBF24))
+                        .border(1.dp, ZyntraColors.Gold.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text("+${payload.coinsEarned} Coins", color = ZyntraColors.Gold, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0x3310B981))
+                        .border(1.dp, ZyntraColors.EmeraldLight.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text("+${payload.xpEarned} XP", color = ZyntraColors.EmeraldLight, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                }
             }
             Spacer(Modifier.height(14.dp))
             if (!payload.bonusClaimed) {

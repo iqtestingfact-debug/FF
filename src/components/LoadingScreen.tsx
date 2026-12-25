@@ -155,7 +155,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
       {/* Top Brand Credit & Interactive Sound Visualizer */}
       <div className="relative z-10 w-full flex items-center justify-between">
         <p className="text-[11px] font-semibold tracking-[0.2em] uppercase text-cyan-200/80">
-          Dev Zyntra Puzzles
+          BRS Gaming Studio
         </p>
         <button
           type="button"

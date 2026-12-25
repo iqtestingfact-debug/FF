@@ -195,6 +195,27 @@ jobs:
           path: native-android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: warn
 
+      - name: Upload Amazon Appstore Assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: zyntra-amazon-appstore-assets
+          path: amazon-appstore/**
+          if-no-files-found: warn
+
+      - name: Upload Uptodown Publishing Guide
+        uses: actions/upload-artifact@v4
+        with:
+          name: zyntra-uptodown-assets
+          path: |
+            uptodown/**
+            amazon-appstore/icon-512x512.png
+            amazon-appstore/icon-114x114.png
+            amazon-appstore/promotional-1024x500.png
+            amazon-appstore/screenshots/**
+            public/privacy-policy.html
+            public/app-ads.txt
+          if-no-files-found: warn
+
       - name: Clean up keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/zyntra-release.jks" "$RUNNER_TEMP/sideload.jks"

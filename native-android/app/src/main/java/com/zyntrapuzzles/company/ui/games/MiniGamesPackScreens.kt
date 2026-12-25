@@ -163,9 +163,30 @@ private fun WordSearchScreen(stage: Int, onBack: () -> Unit, onClick: () -> Unit
         GameChromeBar("Word Search · Lv $stage", "Found: ${found.size}/${words.size}", onBack) {
             found = emptySet(); buffer = ""
         }
-        Text("Tap letters to spell: ${words.joinToString(" · ")}", color = ZyntraColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            words.forEach { w ->
+                val isFound = w in found
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (isFound) Color(0xFF065F46) else Color(0xFF0F2D2B))
+                        .border(1.dp, if (isFound) ZyntraColors.EmeraldLight else ZyntraColors.Gold.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                        .padding(vertical = 4.dp, horizontal = 4.dp)
+                ) {
+                    Text(
+                        if (isFound) "✓ $w" else w,
+                        color = if (isFound) ZyntraColors.EmeraldLight else ZyntraColors.Gold,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(6.dp))
-        Text("Selected: $buffer", color = ZyntraColors.Cyan, fontWeight = FontWeight.Black, fontSize = 14.sp)
+        Text("Selected: ${buffer.ifEmpty { "Tap letters..." }}", color = ZyntraColors.Cyan, fontWeight = FontWeight.Black, fontSize = 13.sp)
         Spacer(Modifier.height(10.dp))
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             grid.forEach { row ->

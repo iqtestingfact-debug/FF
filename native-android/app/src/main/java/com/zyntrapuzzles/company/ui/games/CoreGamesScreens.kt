@@ -234,10 +234,12 @@ fun Game2048Screen(
 
     var board by remember(stage) { mutableStateOf(newBoard()) }
     var score by remember(stage) { mutableIntStateOf(0) }
+    var gameOver by remember(stage) { mutableStateOf(false) }
     var dragAccX by remember { mutableStateOf(0f) }
     var dragAccY by remember { mutableStateOf(0f) }
 
     fun applyMove(dir: MoveDir) {
+        if (gameOver) return
         val res = MiniGameLogic.move2048(board, dir)
         if (!res.moved) return
         val next = MiniGameLogic.spawn2048Tile(res.board)
@@ -246,6 +248,8 @@ fun Game2048Screen(
         if (res.gained > 0) onClear() else onClick()
         if (next.any { r -> r.any { it >= targetTile } }) {
             onWin(score, 3, 18, 70)
+        } else if (!MiniGameLogic.hasMoves2048(next)) {
+            gameOver = true
         }
     }
 
@@ -271,7 +275,7 @@ fun Game2048Screen(
             .padding(12.dp)
     ) {
         GameChromeBar("2048 · Goal $targetTile", "Score: $score", onBack) {
-            board = newBoard(); score = 0
+            board = newBoard(); score = 0; gameOver = false
         }
         Spacer(Modifier.height(10.dp))
         Box(
@@ -319,6 +323,23 @@ fun Game2048Screen(
                             }
                         }
                     }
+                }
+            }
+            if (gameOver) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xE80A0618))
+                        .padding(16.dp)
+                ) {
+                    Text("No Moves Left!", color = ZyntraColors.Rose, fontWeight = FontWeight.Black, fontSize = 22.sp)
+                    Spacer(Modifier.height(6.dp))
+                    Text("Score: $score", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Spacer(Modifier.height(14.dp))
+                    GlossyButton("RESTART", onClick = { board = newBoard(); score = 0; gameOver = false }, modifier = Modifier.fillMaxWidth())
                 }
             }
         }
@@ -433,6 +454,7 @@ fun Match3Screen(
     var selected by remember(stage) { mutableStateOf<Pair<Int, Int>?>(null) }
     var score by remember(stage) { mutableIntStateOf(0) }
     var movesLeft by remember(stage) { mutableIntStateOf(20) }
+    var gameOver by remember(stage) { mutableStateOf(false) }
 
     fun resolveBoard(startGrid: List<List<Int>>): Pair<List<List<Int>>, Int> {
         val cur = startGrid.map { it.toMutableList() }
@@ -458,7 +480,7 @@ fun Match3Screen(
             .padding(12.dp)
     ) {
         GameChromeBar("Match 3 · Goal $targetScore", "Score: $score · Moves: $movesLeft", onBack) {
-            grid = genGrid(); score = 0; movesLeft = 20; selected = null
+            grid = genGrid(); score = 0; movesLeft = 20; selected = null; gameOver = false
         }
         Spacer(Modifier.height(10.dp))
         Box(
@@ -483,7 +505,7 @@ fun Match3Screen(
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(gemColors[gem.coerceIn(0, gemColors.lastIndex)])
                                     .border(if (isSel) 3.dp else 1.dp, if (isSel) Color.White else Color(0x55FFFFFF), RoundedCornerShape(10.dp))
-                                    .clickable {
+                                    .clickable(enabled = !gameOver) {
                                         val s = selected
                                         if (s == null) {
                                             selected = r to c; onClick()
@@ -500,7 +522,11 @@ fun Match3Screen(
                                                 score += pts
                                                 movesLeft = (movesLeft - 1).coerceAtLeast(0)
                                                 onClear()
-                                                if (score >= targetScore) onWin(score, 3, 18, 75)
+                                                if (score >= targetScore) {
+                                                    onWin(score, if (movesLeft >= 6) 3 else 2, 18, 75)
+                                                } else if (movesLeft <= 0) {
+                                                    gameOver = true
+                                                }
                                             }
                                             selected = null
                                         } else {
@@ -510,6 +536,23 @@ fun Match3Screen(
                             )
                         }
                     }
+                }
+            }
+            if (gameOver) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xE8150714))
+                        .padding(16.dp)
+                ) {
+                    Text("Out of Moves!", color = ZyntraColors.Rose, fontWeight = FontWeight.Black, fontSize = 22.sp)
+                    Spacer(Modifier.height(6.dp))
+                    Text("Score: $score / $targetScore", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Spacer(Modifier.height(14.dp))
+                    GlossyButton("RESTART LEVEL", onClick = { grid = genGrid(); score = 0; movesLeft = 20; selected = null; gameOver = false }, modifier = Modifier.fillMaxWidth())
                 }
             }
         }

@@ -23,7 +23,6 @@ import com.zyntrapuzzles.company.model.GameId
 import com.zyntrapuzzles.company.model.PowerUpType
 import com.zyntrapuzzles.company.model.ScreenRoute
 import com.zyntrapuzzles.company.ui.components.ExitConfirmDialog
-import com.zyntrapuzzles.company.ui.components.NoInternetOverlay
 import com.zyntrapuzzles.company.ui.components.ToastOverlay
 import com.zyntrapuzzles.company.ui.components.VictoryDialog
 import com.zyntrapuzzles.company.ui.games.ArrowPuzzleScreen
@@ -404,10 +403,6 @@ class MainActivity : ComponentActivity() {
                                 onDismiss = vm::dismissExitConfirm,
                                 onExit = { finish() }
                             )
-                        }
-
-                        if (!isOnline) {
-                            NoInternetOverlay(onRetry = { vm.checkInternetAndReloadAds() })
                         }
                     }
                 }

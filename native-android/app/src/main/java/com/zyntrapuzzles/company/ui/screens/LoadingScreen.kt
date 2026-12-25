@@ -124,7 +124,7 @@ fun LoadingScreen(
                             .padding(horizontal = 14.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            "✦ DEV ZYNTRA STUDIOS ✦",
+                            "✦ BRS GAMING STUDIO ✦",
                             color = ZyntraColors.Cyan,
                             fontWeight = FontWeight.Black,
                             fontSize = 10.sp,

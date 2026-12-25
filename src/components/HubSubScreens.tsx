@@ -974,7 +974,7 @@ export const SettingsScreen: React.FC<SubScreenProps> = ({
         )}
 
         <p className="text-center text-[10px] text-slate-400 pt-1 pb-2">
-          © 2026 Dev Zyntra Puzzles. All rights reserved.
+          © 2026 BRS Gaming Studio. All rights reserved.
         </p>
       </main>
     </div>

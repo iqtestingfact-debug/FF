@@ -267,8 +267,16 @@ fun LevelsScreen(
     val meta = GameCatalog.GAME_BY_ID[gameId]
     val stageMap = state.stageProgress[gameId].orEmpty()
     var page by remember { mutableIntStateOf(0) }
+    var diffFilter by remember { mutableStateOf("All") }
     val pageSize = 20
-    val start = page * pageSize + 1
+    val baseStart = when (diffFilter) {
+        "Easy" -> 1
+        "Medium" -> 21
+        "Hard" -> 61
+        "Expert" -> 121
+        else -> 1
+    }
+    val start = baseStart + page * pageSize
     val range = (start until start + pageSize).toList()
 
     AnimatedZyntraBackground(topColor = Color(0xFF19103D), bottomColor = Color(0xFF080512)) {
@@ -276,6 +284,27 @@ fun LevelsScreen(
         modifier = Modifier.fillMaxSize()
     ) {
         SubScreenHeader("${meta?.name ?: "Endless"} Levels ∞", state.coins, state.diamonds, onBack, onOpenCoins, onOpenDiamonds)
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 4.dp)
+        ) {
+            listOf("All", "Easy", "Medium", "Hard", "Expert").forEach { df ->
+                val active = diffFilter == df
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (active) ZyntraColors.Gold else Color(0xFF1E1642))
+                        .border(1.dp, if (active) Color.White else ZyntraColors.Border, RoundedCornerShape(14.dp))
+                        .clickable { diffFilter = df; page = 0 }
+                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                ) {
+                    Text(df, color = if (active) Color(0xFF1F1302) else Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                }
+            }
+        }
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -322,23 +351,36 @@ fun LevelsScreen(
                 val spec = EconomyLogic.generateEndlessLevel(lvl)
                 val rec = stageMap[lvl]
                 val stars = rec?.stars ?: 0
+                val done = rec?.completed == true
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
                         .clip(RoundedCornerShape(14.dp))
                         .background(
-                            if (spec.milestoneLabel != null) Brush.verticalGradient(listOf(Color(0xFF4C1D95), Color(0xFF1E1B4B)))
-                            else Brush.verticalGradient(listOf(Color(0xFF253263), Color(0xFF141B38)))
+                            when {
+                                done -> Brush.verticalGradient(listOf(Color(0xFF065F46), Color(0xFF064E3B)))
+                                spec.milestoneLabel != null -> Brush.verticalGradient(listOf(Color(0xFF4C1D95), Color(0xFF1E1B4B)))
+                                else -> Brush.verticalGradient(listOf(Color(0xFF253263), Color(0xFF141B38)))
+                            }
                         )
                         .border(
                             1.5.dp,
-                            if (spec.milestoneLabel != null) ZyntraColors.Gold else ZyntraColors.Cyan.copy(alpha = 0.45f),
+                            when {
+                                done -> ZyntraColors.EmeraldLight
+                                spec.milestoneLabel != null -> ZyntraColors.Gold
+                                else -> ZyntraColors.Cyan.copy(alpha = 0.45f)
+                            },
                             RoundedCornerShape(14.dp)
                         )
                         .clickable { onSelectStage(gameId, lvl) }
                         .padding(vertical = 10.dp, horizontal = 4.dp)
                 ) {
-                    Text("$lvl", color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("$lvl", color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                        if (done) {
+                            Icon(Icons.Filled.Check, null, tint = ZyntraColors.EmeraldLight, modifier = Modifier.size(12.dp))
+                        }
+                    }
                     Spacer(Modifier.height(3.dp))
                     Row {
                         repeat(3) { i ->

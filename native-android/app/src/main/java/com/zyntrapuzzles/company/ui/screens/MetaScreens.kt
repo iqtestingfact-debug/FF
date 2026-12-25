@@ -51,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zyntrapuzzles.company.R
+import com.zyntrapuzzles.company.data.GameCatalog
 import com.zyntrapuzzles.company.logic.EconomyLogic
 import com.zyntrapuzzles.company.model.LegalType
 import com.zyntrapuzzles.company.model.PersistedState
@@ -120,6 +121,49 @@ fun ProfileScreen(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text("${levelInfo.currentLevelXp} / ${levelInfo.xpForNextLevel} XP to Level ${levelInfo.level + 1}", color = ZyntraColors.TextMuted, fontSize = 10.sp)
+            }
+
+            // Player Statistics Dashboard
+            val topBests = state.bestScores.entries
+                .filter { it.value > 0 }
+                .sortedByDescending { it.value }
+                .take(4)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color(0xFF1B133A))
+                    .border(1.dp, ZyntraColors.Cyan.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+                    .padding(14.dp)
+            ) {
+                Text("Player Statistics", color = ZyntraColors.Gold, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    ProfileStatBox("Games", "${state.totalGamesPlayed}", ZyntraColors.Cyan, Modifier.weight(1f))
+                    ProfileStatBox("Wins", "${state.totalWins}", ZyntraColors.EmeraldLight, Modifier.weight(1f))
+                    ProfileStatBox("Stars", "$stars★", ZyntraColors.Gold, Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    ProfileStatBox("Lines", "${state.totalLinesCleared}", Color(0xFFA78BFA), Modifier.weight(1f))
+                    ProfileStatBox("Tried", "${state.playedGames.size}/21", Color(0xFF38BDF8), Modifier.weight(1f))
+                    ProfileStatBox("Streak", "${state.dailyStreakDay}d", Color(0xFFF472B6), Modifier.weight(1f))
+                }
+                if (topBests.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    Text("Top High Scores", color = ZyntraColors.TextMuted, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Spacer(Modifier.height(4.dp))
+                    topBests.forEach { (gid, best) ->
+                        val gName = GameCatalog.GAME_BY_ID[gid]?.name ?: gid.name
+                        Row(
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+                        ) {
+                            Text(gName, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text("$best pts", color = ZyntraColors.Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
             }
 
             // Custom Device Logo Upload
@@ -339,7 +383,7 @@ fun SettingsScreen(
                 Text("App Permissions (Android)", color = ZyntraColors.Gold, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Uses the privacy-friendly Android Photo Picker when you choose a custom logo (no broad storage access required), Internet for Start.io advertising and live checks, and local on-device storage for game progress.",
+                    "Uses the privacy-friendly Android Photo Picker when you choose a custom logo (no broad storage access required), Internet for optional Start.io advertising, and local on-device storage so all 21 puzzles play offline.",
                     color = ZyntraColors.TextMuted,
                     fontSize = 11.sp
                 )
@@ -348,7 +392,7 @@ fun SettingsScreen(
             SettingsCard {
                 Text("About Zyntra Puzzles", color = ZyntraColors.Gold, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                 Text("Version : 1.0.2", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                Text("Dev : Zyntra Puzzles", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text("Dev : BRS Gaming Studio", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Text("Email : teamjsrofficial517@gmail.com", color = ZyntraColors.Cyan, fontSize = 12.sp)
             }
 
@@ -370,7 +414,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             Text(
-                "© 2026 Dev Zyntra Puzzles. All rights reserved.",
+                "© 2026 BRS Gaming Studio. All rights reserved.",
                 color = ZyntraColors.TextMuted,
                 fontSize = 10.sp,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -453,10 +497,10 @@ fun LegalScreen(
     onOpenDiamonds: () -> Unit
 ) {
     val body = when (type) {
-        LegalType.PRIVACY -> "Zyntra Puzzles stores your game progress, coins, unlocked themes, custom logo, and preferences locally on your device. No account login is required.\n\nAdvertising SDK (Start.io): This app integrates the Start.io (formerly StartApp) SDK to display Banner, Interstitial, and optional Rewarded Video advertisements. When online, Start.io may collect device information, Android Advertising ID (AAID), IP-derived approximate location, and ad interaction metrics in accordance with Start.io's privacy policy (https://www.start.io/policy/privacy-policy/). You can manage ad consent in Settings.\n\nInternet Requirement: An active internet connection is required for advertising and connected checks. This is not an offline-only game.\n\nSupport & Privacy Requests: teamjsrofficial517@gmail.com"
-        LegalType.TERMS -> "Zyntra Puzzles is a free-to-play 21-game puzzle collection created by Dev Zyntra Puzzles. Virtual coins, gems, stars, and boosters have no real-world monetary value and cannot be exchanged for cash. Optional rewarded ads grant bonuses only after full ad completion."
-        LegalType.HELP -> "Need help? Rewarded ads depend on live network availability and Start.io ad fill. If an ad is not available right now, please retry shortly while continuing to play normally. Use Profile → Upload From Device to pick a custom emblem. Support: teamjsrofficial517@gmail.com"
-        LegalType.ABOUT -> "Zyntra Puzzles — Native Android Edition (v1.0.2)\nPlay • Solve • Unlock • Explore\n\nFeatures 21 native puzzle games including Arrow Puzzle (3 lives, Easy→Expert), drag-and-drop Block Puzzle with XP progression, Water Sort (520 levels), daily rewards, theme unlocks, and Start.io advertising.\n\nDeveloper: Dev Zyntra Puzzles\nEmail: teamjsrofficial517@gmail.com"
+        LegalType.PRIVACY -> "Zyntra Puzzles (by BRS Gaming Studio) stores your game progress, coins, unlocked themes, custom logo, and preferences locally on your device. No account login is required.\n\nAdvertising SDK (Start.io): This app integrates the Start.io (formerly StartApp) SDK to display Banner, Interstitial, and optional Rewarded Video advertisements. When online, Start.io may collect device information, Android Advertising ID (AAID), IP-derived approximate location, and ad interaction metrics in accordance with Start.io's privacy policy (https://www.start.io/policy/privacy-policy/). You can manage ad consent in Settings.\n\nOffline Gameplay: All 21 puzzle games and saved progress work offline without blocking gameplay. Internet is only required when loading optional ads.\n\nSupport & Privacy Requests: teamjsrofficial517@gmail.com"
+        LegalType.TERMS -> "Zyntra Puzzles is a free-to-play 21-game puzzle collection created by BRS Gaming Studio. Virtual coins, gems, stars, and boosters have no real-world monetary value and cannot be exchanged for cash. Optional rewarded ads grant bonuses only after full ad completion."
+        LegalType.HELP -> "Need help? All puzzles can be played offline anytime. Rewarded ads depend on live network availability and Start.io ad fill. If an ad is not available right now, please retry shortly while continuing to play normally. Use Profile → Upload From Device to pick a custom emblem. Support: teamjsrofficial517@gmail.com"
+        LegalType.ABOUT -> "Zyntra Puzzles — Native Android Edition (v1.0.2)\nPlay • Solve • Unlock • Explore\n\nFeatures 21 native puzzle games including Arrow Puzzle (3 lives, Easy→Expert), drag-and-drop Block Puzzle with XP progression, Water Sort (520 levels), daily rewards, theme unlocks, offline gameplay, and Start.io advertising.\n\nDeveloper: BRS Gaming Studio\nEmail: teamjsrofficial517@gmail.com"
     }
 
     AnimatedZyntraBackground(topColor = Color(0xFF1B1140), bottomColor = Color(0xFF080512)) {
@@ -475,5 +519,20 @@ fun LegalScreen(
             Text(body, color = ZyntraColors.TextMuted, fontSize = 13.sp, lineHeight = 20.sp)
         }
     }
+    }
+}
+
+@Composable
+private fun ProfileStatBox(label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xFF130D2B))
+            .border(1.dp, accent.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
+            .padding(vertical = 8.dp, horizontal = 4.dp)
+    ) {
+        Text(value, color = accent, fontWeight = FontWeight.Black, fontSize = 15.sp)
+        Text(label, color = ZyntraColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
     }
 }
