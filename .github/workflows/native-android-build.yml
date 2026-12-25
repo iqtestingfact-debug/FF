@@ -23,7 +23,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 platforms;android-35 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Ensure Android SDK licenses accepted
         shell: bash
@@ -55,17 +55,50 @@ jobs:
           fi
 
       - name: Build Debug APK (Start.io Ads v1.0.2)
+        shell: bash
         working-directory: native-android
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          echo "=== assembleDebug ===" > "$RUNNER_TEMP/gradle-build.log"
+          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee -a "$RUNNER_TEMP/gradle-build.log"
 
       - name: Build Release APK & Store AAB (Start.io Ads v1.0.2)
+        shell: bash
         working-directory: native-android
         env:
           KEYSTORE_FILE: ${{ steps.keystore.outputs.path }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle assembleRelease bundleRelease --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          echo "=== assembleRelease bundleRelease ===" >> "$RUNNER_TEMP/gradle-build.log"
+          gradle assembleRelease bundleRelease --no-daemon --stacktrace 2>&1 | tee -a "$RUNNER_TEMP/gradle-build.log"
+
+      - name: Report exact build error to summary
+        if: failure()
+        shell: bash
+        run: |
+          LOG="$RUNNER_TEMP/gradle-build.log"
+          {
+            echo "### Exact Gradle Failure Details"
+            if [ -f "$LOG" ]; then
+              echo '```text'
+              grep -nE "^e: |FAILURE:|What went wrong:|> |Caused by:|Exception:|ERROR:|error:" "$LOG" | head -n 60 || true
+              echo '```'
+              echo "#### Last 40 log lines"
+              echo '```text'
+              tail -n 40 "$LOG" || true
+              echo '```'
+            else
+              echo "No Gradle log file found (failed before Gradle ran)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f "$LOG" ]; then
+            grep -E "^e: |FAILURE:|> Execution failed|> Could not|> A failure occurred|Caused by:" "$LOG" | head -n 8 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+          fi
 
       - name: Ensure Release APK is installable on Android phones
         if: steps.keystore.outputs.signed != 'true'

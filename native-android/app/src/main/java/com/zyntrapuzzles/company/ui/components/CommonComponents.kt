@@ -246,7 +246,7 @@ fun RealAdMobBanner(modifier: Modifier = Modifier) {
     val banner = remember(context) {
         Banner(context).apply {
             setBannerListener(object : com.startapp.sdk.ads.banner.BannerListener {
-                override fun onReceiveAd(p0: android.view.View?) {
+                override fun onReceiveAd(p0: android.view.View) {
                     adLoaded = true
                     AdManager.setBannerStatus("Live")
                 }
@@ -256,9 +256,9 @@ fun RealAdMobBanner(modifier: Modifier = Modifier) {
                     AdManager.setBannerStatus("No Fill")
                 }
 
-                override fun onImpression(p0: android.view.View?) {}
+                override fun onImpression(p0: android.view.View) {}
 
-                override fun onClick(p0: android.view.View?) {}
+                override fun onClick(p0: android.view.View) {}
             })
         }
     }

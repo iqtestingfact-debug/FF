@@ -259,9 +259,9 @@ class AdManager(private val context: Context) {
                     earned.set(true)
                 }
                 val displayed = ad.showAd(object : AdDisplayListener {
-                    override fun adDisplayed(p0: Ad?) {}
+                    override fun adDisplayed(p0: Ad) {}
 
-                    override fun adNotDisplayed(p0: Ad?) {
+                    override fun adNotDisplayed(p0: Ad) {
                         mainHandler.post {
                             _rewardedStatus.value = "Not Displayed"
                             preloadRewarded()
@@ -269,9 +269,9 @@ class AdManager(private val context: Context) {
                         }
                     }
 
-                    override fun adClicked(p0: Ad?) {}
+                    override fun adClicked(p0: Ad) {}
 
-                    override fun adHidden(p0: Ad?) {
+                    override fun adHidden(p0: Ad) {
                         mainHandler.post {
                             _rewardedStatus.value = "Reloading..."
                             preloadRewarded()
@@ -306,18 +306,18 @@ class AdManager(private val context: Context) {
         mainHandler.post {
             runCatching {
                 val displayed = ad.showAd(object : AdDisplayListener {
-                    override fun adDisplayed(p0: Ad?) {}
+                    override fun adDisplayed(p0: Ad) {}
 
-                    override fun adNotDisplayed(p0: Ad?) {
+                    override fun adNotDisplayed(p0: Ad) {
                         mainHandler.post {
                             _interstitialStatus.value = "Not Displayed"
                             preloadInterstitial()
                         }
                     }
 
-                    override fun adClicked(p0: Ad?) {}
+                    override fun adClicked(p0: Ad) {}
 
-                    override fun adHidden(p0: Ad?) {
+                    override fun adHidden(p0: Ad) {
                         mainHandler.post {
                             _interstitialStatus.value = "Reloading..."
                             preloadInterstitial()

@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.zyntrapuzzles.company"
-    compileSdk = 36
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.zyntrapuzzles.company"
