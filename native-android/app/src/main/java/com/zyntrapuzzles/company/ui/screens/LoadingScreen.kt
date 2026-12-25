@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -135,33 +137,49 @@ fun LoadingScreen(
                     Box(contentAlignment = Alignment.Center) {
                         Box(
                             modifier = Modifier
-                                .size(150.dp)
+                                .size(170.dp)
                                 .scale(pulseGlow)
                                 .clip(CircleShape)
                                 .background(Brush.radialGradient(listOf(ZyntraColors.Gold.copy(alpha = 0.35f), Color.Transparent)))
                         )
-                        ZyntraLogoImage(
-                            customLogoPath = customLogoPath,
-                            modifier = Modifier
-                                .size(132.dp)
-                                .offset(y = floatAnim.dp)
-                                .clip(RoundedCornerShape(32.dp))
-                                .border(3.dp, ZyntraColors.Gold, RoundedCornerShape(32.dp))
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier.offset(y = floatAnim.dp)
+                        ) {
+                            ZyntraLogoImage(
+                                customLogoPath = customLogoPath,
+                                fallbackRes = R.drawable.zyntra_crown_icon,
+                                modifier = Modifier
+                                    .size(92.dp)
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .border(2.5.dp, ZyntraColors.Gold, RoundedCornerShape(24.dp))
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Image(
+                                painter = painterResource(id = R.drawable.zyntra_app_icon),
+                                contentDescription = "Zyntra Puzzles Game Logo",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(92.dp)
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .border(2.5.dp, ZyntraColors.Cyan.copy(alpha = 0.9f), RoundedCornerShape(24.dp))
+                            )
+                        }
                     }
                     Spacer(Modifier.height(18.dp))
                     Text(
                         "ZYNTRA",
                         color = ZyntraColors.Gold,
                         fontWeight = FontWeight.Black,
-                        fontSize = 48.sp,
-                        letterSpacing = 3.sp
+                        fontSize = 46.sp,
+                        letterSpacing = 3.5.sp
                     )
                     Text(
                         "PUZZLES COLLECTION",
                         color = ZyntraColors.Cyan,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 18.sp,
+                        fontSize = 16.sp,
                         letterSpacing = 4.sp
                     )
                     Spacer(Modifier.height(12.dp))
@@ -173,7 +191,7 @@ fun LoadingScreen(
                             .padding(horizontal = 18.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            "✨ 20 PLAYABLE PUZZLES • WATER SORT & MORE ✨",
+                            "✨ 21 PLAYABLE PUZZLES • ARROW & BLOCK & MORE ✨",
                             color = Color(0xFFFEF3C7),
                             fontWeight = FontWeight.Black,
                             fontSize = 10.sp,
@@ -228,7 +246,7 @@ fun LoadingScreen(
                             .padding(horizontal = 24.dp, vertical = 8.dp)
                     ) {
                         Text(
-                            "TAP TO ENTER GAME • V1.0.0",
+                            "TAP TO ENTER GAME • V1.0.2",
                             color = Color.White,
                             fontWeight = FontWeight.Black,
                             fontSize = 12.sp,

@@ -26,6 +26,7 @@ import com.zyntrapuzzles.company.ui.components.ExitConfirmDialog
 import com.zyntrapuzzles.company.ui.components.NoInternetOverlay
 import com.zyntrapuzzles.company.ui.components.ToastOverlay
 import com.zyntrapuzzles.company.ui.components.VictoryDialog
+import com.zyntrapuzzles.company.ui.games.ArrowPuzzleScreen
 import com.zyntrapuzzles.company.ui.games.BlockPuzzleScreen
 import com.zyntrapuzzles.company.ui.games.Game2048Screen
 import com.zyntrapuzzles.company.ui.games.Match3Screen
@@ -258,16 +259,48 @@ class MainActivity : ComponentActivity() {
                             )
 
                             is ScreenRoute.Game -> when (r.gameId) {
+                                GameId.ARROW_PUZZLE -> ArrowPuzzleScreen(
+                                    initialStage = r.stage,
+                                    state = state,
+                                    onBack = { vm.goBack() },
+                                    onOpenLevels = { vm.navigate(ScreenRoute.Levels(GameId.ARROW_PUZZLE)) },
+                                    onOpenThemeShop = { vm.navigate(ScreenRoute.ThemeShop(GameId.ARROW_PUZZLE)) },
+                                    onArrowSelect = vm.audio::arrowSelect,
+                                    onArrowMove = vm.audio::arrowMove,
+                                    onArrowExit = vm.audio::arrowExit,
+                                    onArrowBlocked = vm.audio::arrowBlocked,
+                                    onWrongMove = vm.audio::wrongMove,
+                                    onLifeLost = vm.audio::lifeLost,
+                                    onLastLifeWarning = vm.audio::lastLifeWarning,
+                                    onRespawn = vm.audio::respawn,
+                                    onPuzzleComplete = vm.audio::puzzleComplete,
+                                    onGameOverAudio = vm.audio::gameOver,
+                                    onRequestAd = vm::requestRewardedAd,
+                                    onConsumeBooster = vm::consumeBooster,
+                                    onEarnXp = vm::addXp,
+                                    onWin = { stg, score, stars, coins, xp ->
+                                        vm.recordGameVictory(GameId.ARROW_PUZZLE, stg, score, stars, coins, xp)
+                                    },
+                                    onToast = { t, s -> vm.pushToast(t, s) }
+                                )
+
                                 GameId.BLOCK -> BlockPuzzleScreen(
                                     stage = r.stage,
                                     state = state,
                                     onBack = { vm.goBack() },
                                     onOpenThemeShop = { vm.navigate(ScreenRoute.ThemeShop(GameId.BLOCK)) },
-                                    onPlayWoodPlace = vm.audio::woodPlace,
-                                    onPlayClear = vm.audio::clearLine,
-                                    onPlayError = vm.audio::error,
+                                    onPlayPickup = vm.audio::blockPickup,
+                                    onPlayDragTick = vm.audio::blockDragTick,
+                                    onPlayPlace = vm.audio::blockPlace,
+                                    onPlayCollision = vm.audio::blockCollision,
+                                    onPlayRowClear = vm.audio::rowClear,
+                                    onPlayColClear = vm.audio::columnClear,
+                                    onPlayCombo = vm.audio::comboPing,
+                                    onPlayXpReward = vm.audio::xpReward,
+                                    onGameOverAudio = vm.audio::gameOver,
                                     onRequestAd = vm::requestRewardedAd,
                                     onConsumeBooster = vm::consumeBooster,
+                                    onEarnXp = vm::addXp,
                                     onWin = { score, stars, coins, xp, lines ->
                                         vm.recordGameVictory(GameId.BLOCK, r.stage, score, stars, coins, xp, lines)
                                     },
@@ -384,10 +417,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        vmRef?.onAppResumed()
-        if (vmRef?.isOnline?.value == true) {
-            vmRef?.adManager?.preloadRewarded()
-            vmRef?.adManager?.preloadInterstitial()
+        val vm = vmRef ?: return
+        vm.onAppResumed()
+        if (vm.isOnline.value) {
+            vm.adManager.initializeOrRetry(vm.state.value.settings.consentGranted)
         }
     }
 

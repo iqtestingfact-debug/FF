@@ -103,6 +103,31 @@ fun GameArtworkIcon(
                 }
             }
 
+            GameId.ARROW_PUZZLE -> {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val w = size.width
+                    val h = size.height
+                    val drawMiniArrow = { cx: Float, cy: Float, dx: Float, dy: Float, col: Color ->
+                        val r = size.minDimension * 0.20f
+                        val start = Offset(cx - dx * r, cy - dy * r)
+                        val tip = Offset(cx + dx * r, cy + dy * r)
+                        val px = -dy
+                        val py = dx
+                        drawLine(col, start, tip, 5.5f, cap = StrokeCap.Round)
+                        val p = Path().apply {
+                            moveTo(cx + dx * r * 0.25f + px * r * 0.58f, cy + dy * r * 0.25f + py * r * 0.58f)
+                            lineTo(tip.x, tip.y)
+                            lineTo(cx + dx * r * 0.25f - px * r * 0.58f, cy + dy * r * 0.25f - py * r * 0.58f)
+                        }
+                        drawPath(p, col, style = Stroke(5.5f, cap = StrokeCap.Round))
+                    }
+                    drawMiniArrow(w * 0.30f, h * 0.30f, 1f, 0f, Color(0xFF22D3EE))
+                    drawMiniArrow(w * 0.72f, h * 0.30f, 0f, -1f, Color(0xFFFBBF24))
+                    drawMiniArrow(w * 0.30f, h * 0.72f, 0f, 1f, Color(0xFF34D399))
+                    drawMiniArrow(w * 0.72f, h * 0.72f, -1f, 0f, Color(0xFFA855F7))
+                }
+            }
+
             GameId.SUDOKU -> {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val s = size.minDimension * 0.84f

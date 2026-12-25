@@ -2,6 +2,9 @@ package com.zyntrapuzzles.company
 
 import com.zyntrapuzzles.company.data.GameCatalog
 import com.zyntrapuzzles.company.model.PersistedState
+import com.zyntrapuzzles.company.logic.ArrowDir
+import com.zyntrapuzzles.company.logic.ArrowPuzzleLogic
+import com.zyntrapuzzles.company.logic.ArrowTile
 import com.zyntrapuzzles.company.logic.BLOCK_BOARD_SIZE
 import com.zyntrapuzzles.company.logic.BlockPiece
 import com.zyntrapuzzles.company.logic.BlockPuzzleLogic
@@ -184,5 +187,46 @@ class GameLogicUnitTest {
         assertEquals(0, state.dailySortLevelsWon)
         assertEquals("", state.dailyQuestDateKey)
         assertTrue(state.claimedDailyQuestIds.isEmpty())
+    }
+
+    @Test
+    fun arrowPuzzleAllDifficultyLevelsAreSolvableAndScale() {
+        assertEquals(3, ArrowPuzzleLogic.MAX_LIVES)
+        assertEquals("Easy", ArrowPuzzleLogic.difficultyFor(1))
+        assertEquals("Medium", ArrowPuzzleLogic.difficultyFor(10))
+        assertEquals("Hard", ArrowPuzzleLogic.difficultyFor(22))
+        assertEquals("Expert", ArrowPuzzleLogic.difficultyFor(40))
+
+        for (lvl in 1..45) {
+            val board = ArrowPuzzleLogic.generateLevel(lvl)
+            assertTrue("Arrow level $lvl must be solvable", ArrowPuzzleLogic.isSolvable(board.arrows, board.rows, board.cols))
+            assertTrue("Arrow level $lvl must have >= 6 arrows", board.arrows.size >= 6)
+            assertNotNull("Arrow level $lvl must have an immediate clear move", ArrowPuzzleLogic.findHint(board.arrows, board.rows, board.cols))
+        }
+
+        val easy = ArrowPuzzleLogic.generateLevel(1)
+        val expert = ArrowPuzzleLogic.generateLevel(35)
+        assertTrue(expert.rows > easy.rows)
+        assertTrue(expert.arrows.size > easy.arrows.size)
+    }
+
+    @Test
+    fun arrowPuzzleExactCollisionAndExitRulesWork() {
+        val sample = listOf(
+            ArrowTile(id = 1, row = 2, col = 1, dir = ArrowDir.RIGHT, colorIndex = 0),
+            ArrowTile(id = 2, row = 2, col = 3, dir = ArrowDir.RIGHT, colorIndex = 1)
+        )
+        val blocked = ArrowPuzzleLogic.checkExit(sample, 5, 5, arrowId = 1)
+        assertFalse(blocked.canExit)
+        assertEquals(2, blocked.blockerId)
+        assertEquals(2, blocked.blockerRow)
+        assertEquals(3, blocked.blockerCol)
+
+        val (exitRes, afterFirst) = ArrowPuzzleLogic.removeIfClear(sample, 5, 5, arrowId = 2)
+        assertTrue(exitRes.canExit)
+        assertEquals(1, afterFirst.size)
+
+        val nowClear = ArrowPuzzleLogic.checkExit(afterFirst, 5, 5, arrowId = 1)
+        assertTrue(nowClear.canExit)
     }
 }

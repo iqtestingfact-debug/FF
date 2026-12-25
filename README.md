@@ -1,31 +1,28 @@
 # Zyntra Puzzles
 
 **Play • Solve • Unlock • Explore**  
-Version: **1.0.0**  
+Version: **1.0.2** (`versionCode = 3`)  
 Developer: **Dev Zyntra Puzzles**  
 Support: `teamjsrofficial517@gmail.com`
 
 ## What Is Included
-- **Pure Native Android App (`/native-android/`, Kotlin + Jetpack Compose + Material 3)**: Zero WebView wrapper — built cleanly for Google Play Store approval and 60fps portrait gameplay.
-- **20 Playable Puzzle Games**: Block Puzzle 10×10 (with **HOLD Piece Slot**), Water Sort (520 solvable levels with **Flask / Vial / Orb bottle styles**, rising micro-bubbles, Symbols mode, Auto-Finish & `COMBO ×N`), Color Sort, Sudoku, 2048, Number Puzzle, Match 3, Jigsaw, Maze, Memory Cards, Word Search, Connect Dots, Unblock Puzzle, Rope Puzzle, Pipe Connect, Mahjong, Hexa Puzzle, Pattern Master, Tile Match, and Number Connect.
-- **Animated Cosmic Backgrounds & Zyntra Vault Shop**: Drifting aurora orbs + twinkling star particles across screens, **Daily Quests** (`Play 2 Games`, `Clear 4 Block Lines`, `Win 2 Sort Levels`), upgraded **Coin Shop** (`Boosters`, `Daily Flash Deal`, `×3 Packs`, `Gem Exchange`), **Diamond Center** (`VIP Crate`, `Coins → Gems`), **Theme Shop** with filters, **Spin Wheel**, **Daily Rewards**, and **Mystery Box**.
-- **Google AdMob SDK (`play-services-ads:23.6.0`)**: Banner, Interstitial, and Rewarded Interstitial ads wired in `native-android/app/build.gradle.kts` & `AdManager.kt`.
+- **Pure Native Android App (`/native-android/`, Kotlin + Jetpack Compose + Material 3)**: Standalone Android app with 60fps portrait gameplay and zero WebView wrapper.
+- **21 Playable Native Puzzle Games**: Arrow Puzzle (3-lives, Easy→Expert solvable boards), Block Puzzle 10×10 (real finger-tracking drag & drop + live XP bar + Hold slot), Water Sort (520 solvable levels), Color Sort, Sudoku, 2048, Number Puzzle, Match 3, Jigsaw, Maze, Memory Cards, Word Search, Connect Dots, Unblock Puzzle, Rope Puzzle, Pipe Connect, Mahjong, Hexa Puzzle, Pattern Master, Tile Match, and Number Connect.
+- **Paired Brand Identity**: Keeps the original Crown **Z** emblem (`zyntra_crown_icon`) alongside the Zyntra Puzzles Game Logo (`zyntra_app_icon`) across Loading, Home, and launcher icons.
+- **Start.io Advertising SDK (`com.startapp:inapp-sdk:5.5.2`)**: Production configuration (`setTestAdsEnabled(false)`) for Banner, Interstitial, and optional Rewarded Video ads with honest fill status reporting, atomic single-delivery rewards, and no fake fallback ads.
 - **Automated GitHub APK + AAB Build Workflow**: `/.github/workflows/native-android-build.yml`.
 
-## Configured Production AdMob IDs (`Version 1.0.0`)
-| Type | Production ID |
+## Configured Start.io Production Setup (`Version 1.0.2`)
+| Setting | Value |
 |---|---|
-| App ID | `ca-app-pub-4204776616662779~8794966220` |
-| Banner | `ca-app-pub-4204776616662779/5186275152` |
-| Interstitial | `ca-app-pub-4204776616662779/2673635767` |
-| Rewarded Interstitial | `ca-app-pub-4204776616662779/2368540123` |
+| Android App ID (`BuildConfig.STARTIO_APP_ID`) | `211245992` |
+| Publisher Account ID (`app-ads.txt` only) | `138058812` |
+| Test Ads Mode | **Disabled (`false`)** |
+| Return Ads | **Disabled (`false`)** |
 
-> **Production Only**: All builds (debug, release APK, and Play Store AAB) use your verified Production AdMob App ID and Ad Unit IDs with test mode disabled (`testMode = false`, `setTestDeviceIds(emptyList())`).
+> **Important**: Real production ads only serve consistently after your app is published on Google Play Store, its Play Store URL is linked inside **Start.io Portal → My Applications** (replacing `Missing URL`), duplicate draft apps are removed, and `app-ads.txt` is hosted on your developer website.
 
 ## Build Android APK & AAB via GitHub Actions
-1. Push this repository to GitHub (`main` or `master` branch) — no new repository is needed.
+1. Push this repository to GitHub (`main` or `master` branch).
 2. Open **Actions → Build Native Android APK & AAB**.
-3. Download:
-   - **`zyntra-native-release-apk`** — signed & ready to install directly on your Android phone.
-   - **`zyntra-native-release-aab`** — Android App Bundle for Google Play Console (`Version 1.0.0`).
-   - **`zyntra-native-debug-apk`** — debug APK also configured with your production AdMob IDs.
+3. Download `zyntra-native-release-apk`, `zyntra-native-release-aab`, or `zyntra-native-debug-apk`.

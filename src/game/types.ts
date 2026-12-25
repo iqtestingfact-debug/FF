@@ -18,7 +18,8 @@ export type GameId =
   | 'hexa-puzzle'
   | 'pattern-master'
   | 'tile-match'
-  | 'number-connect';
+  | 'number-connect'
+  | 'arrow-puzzle';
 
 export type ScreenId =
   | 'loading'

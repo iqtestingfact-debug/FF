@@ -11,6 +11,19 @@ import {
 
 export const GAMES: GameMeta[] = [
   {
+    id: 'arrow-puzzle',
+    name: 'Arrow Puzzle',
+    tagline: 'Clear blockers & exit every arrow · 3 Lives',
+    accent: '#22d3ee',
+    surface: '#0c233a',
+    bgGradient: 'linear-gradient(180deg, #0d2b4e 0%, #071226 100%)',
+    usesTimer: false,
+    defaultDifficulty: 'Easy',
+    stageCount: 9999,
+    baseCoinReward: 85,
+    baseXpReward: 95,
+  },
+  {
     id: 'block',
     name: 'Block Puzzle',
     tagline: '10×10 classic drag & line clear',
@@ -793,6 +806,11 @@ function buildThemeSet(): ThemeItem[] {
     'pipe-connect',
     'color-sort',
     'mahjong',
+    'arrow-puzzle',
+    'hexa-puzzle',
+    'pattern-master',
+    'tile-match',
+    'number-connect',
   ];
 
   const themeTriplets: Array<{

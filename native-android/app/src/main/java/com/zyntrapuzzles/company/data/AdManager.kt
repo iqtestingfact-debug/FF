@@ -1,69 +1,113 @@
 package com.zyntrapuzzles.company.data
 
 import android.app.Activity
-import android.app.Dialog
 import android.content.Context
-import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
-import android.view.Gravity
-import android.view.View
-import android.view.Window
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.ProgressBar
-import android.widget.RelativeLayout
-import android.widget.TextView
-import com.startapp.sdk.ads.banner.Banner
 import com.startapp.sdk.adsbase.Ad
 import com.startapp.sdk.adsbase.StartAppAd
 import com.startapp.sdk.adsbase.StartAppSDK
+import com.startapp.sdk.adsbase.adlisteners.AdDisplayListener
 import com.startapp.sdk.adsbase.adlisteners.AdEventListener
-import com.zyntrapuzzles.company.R
+import com.zyntrapuzzles.company.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+import java.util.concurrent.atomic.AtomicBoolean
+
 /**
- * High-Reliability Hybrid AdManager for Zyntra Puzzles.
- * - Integrates Start.io SDK (App ID: 138058812) with test ads enabled.
- * - Features Instant Interactive Fallback Ads so rewards, coins, and gameplay flow NEVER fail or freeze.
+ * Production Start.io (StartApp) AdManager for Zyntra Puzzles.
+ * - Uses BuildConfig.STARTIO_APP_ID (active Android App ID 211245992 from Start.io portal).
+ * - Publisher Account ID 138058812 is used ONLY in app-ads.txt, never passed to StartAppSDK.init.
+ * - Test ads are strictly DISABLED (production mode).
+ * - Reports honest real-time SDK & ad fill statuses with zero fake ad dialogs or fake reward payouts.
+ * - Enforces atomic single-delivery reward callbacks to prevent duplicate rewards.
  */
 class AdManager(private val context: Context) {
+    private val appContext = context.applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
     private var rewardedAdObj: StartAppAd? = null
     private var interstitialAdObj: StartAppAd? = null
     private var isLoadingRewarded = false
     private var isLoadingInterstitial = false
+    private var isShowingRewarded = false
     private var initialized = false
     private var initializing = false
+    private var userConsentGranted = true
 
-    fun initialize() {
-        if (initialized || initializing) return
-        initializing = true
-        mainHandler.post {
-            runCatching {
-                StartAppSDK.init(context.applicationContext, "138058812", false)
-                StartAppSDK.setTestAdsEnabled(true)
-                StartAppSDK.setUserConsent(context.applicationContext, "pas", System.currentTimeMillis(), true)
-                initializing = false
-                initialized = true
-                _sdkReady.value = true
-                if (_online.value) {
-                    preloadRewarded()
-                    preloadInterstitial()
+    fun updateConsent(granted: Boolean) {
+        userConsentGranted = granted
+        if (initialized) {
+            mainHandler.post {
+                runCatching {
+                    StartAppSDK.setUserConsent(
+                        appContext,
+                        "pas",
+                        System.currentTimeMillis(),
+                        granted
+                    )
                 }
-            }.onFailure {
-                initializing = false
-                _sdkReady.value = true // Keep ready so interactive fallback continues seamlessly
             }
         }
     }
 
-    fun initializeOrRetry() {
+    fun initialize(consentGranted: Boolean = userConsentGranted) {
+        userConsentGranted = consentGranted
+        if (initialized || initializing) return
+        if (!_online.value) {
+            _sdkStatus.value = "Waiting for Internet"
+            return
+        }
+        initializing = true
+        _sdkStatus.value = "Initializing..."
+        mainHandler.post {
+            runCatching {
+                StartAppSDK.initParams(appContext, BuildConfig.STARTIO_APP_ID)
+                    .setReturnAdsEnabled(false)
+                    .setCallback {
+                        mainHandler.post {
+                            initializing = false
+                            initialized = true
+                            _sdkReady.value = true
+                            _sdkStatus.value = "Active"
+                            _bannerReloadTick.value = _bannerReloadTick.value + 1
+                            if (_online.value) {
+                                preloadRewarded()
+                                preloadInterstitial()
+                            }
+                        }
+                    }
+                    .init()
+                StartAppSDK.setTestAdsEnabled(false)
+                StartAppSDK.setUserConsent(
+                    appContext,
+                    "pas",
+                    System.currentTimeMillis(),
+                    userConsentGranted
+                )
+            }.onFailure { err ->
+                initializing = false
+                initialized = false
+                _sdkReady.value = false
+                _sdkStatus.value = "Init Failed"
+                _rewardedStatus.value = "Unavailable"
+                _interstitialStatus.value = "Unavailable"
+                _lastError.value = err.localizedMessage ?: "Start.io initialization failed."
+            }
+        }
+    }
+
+    fun initializeOrRetry(consentGranted: Boolean = userConsentGranted) {
+        userConsentGranted = consentGranted
         if (!initialized) {
-            initialize()
+            initialize(consentGranted)
+            return
+        }
+        if (!_online.value) {
+            _bannerStatus.value = "No Internet"
+            _rewardedStatus.value = "No Internet"
+            _interstitialStatus.value = "No Internet"
             return
         }
         _bannerReloadTick.value = _bannerReloadTick.value + 1
@@ -73,65 +117,88 @@ class AdManager(private val context: Context) {
 
     fun preloadRewarded() {
         if (!initialized) {
-            initialize()
+            initialize(userConsentGranted)
             return
         }
-        if (!_online.value) return
-        if (isLoadingRewarded || rewardedAdObj != null) return
+        if (!_online.value) {
+            _rewardedStatus.value = "No Internet"
+            return
+        }
+        if (isLoadingRewarded || rewardedAdObj?.isReady == true) return
         isLoadingRewarded = true
         _rewardedStatus.value = "Loading..."
 
         mainHandler.post {
-            val ad = StartAppAd(context)
-            ad.loadAd(StartAppAd.AdMode.REWARDED_VIDEO, object : AdEventListener {
-                override fun onReceiveAd(p0: Ad) {
-                    mainHandler.post {
-                        rewardedAdObj = ad
-                        isLoadingRewarded = false
-                        _rewardedStatus.value = "Ready"
+            runCatching {
+                val ad = StartAppAd(appContext)
+                ad.loadAd(StartAppAd.AdMode.REWARDED_VIDEO, object : AdEventListener {
+                    override fun onReceiveAd(p0: Ad) {
+                        mainHandler.post {
+                            rewardedAdObj = ad
+                            isLoadingRewarded = false
+                            _rewardedStatus.value = "Ready"
+                            _lastError.value = null
+                        }
                     }
-                }
 
-                override fun onFailedToReceiveAd(p0: Ad?) {
-                    mainHandler.post {
-                        rewardedAdObj = null
-                        isLoadingRewarded = false
-                        _rewardedStatus.value = "Fallback Ready"
+                    override fun onFailedToReceiveAd(p0: Ad?) {
+                        mainHandler.post {
+                            rewardedAdObj = null
+                            isLoadingRewarded = false
+                            _rewardedStatus.value = "No Fill"
+                            _lastError.value = p0?.errorMessage ?: "No ad fill from Start.io."
+                        }
                     }
-                }
-            })
+                })
+            }.onFailure { err ->
+                rewardedAdObj = null
+                isLoadingRewarded = false
+                _rewardedStatus.value = "Load Error"
+                _lastError.value = err.localizedMessage ?: "Failed to load rewarded ad."
+            }
         }
     }
 
     fun preloadInterstitial() {
         if (!initialized) {
-            initialize()
+            initialize(userConsentGranted)
             return
         }
-        if (!_online.value) return
-        if (isLoadingInterstitial || interstitialAdObj != null) return
+        if (!_online.value) {
+            _interstitialStatus.value = "No Internet"
+            return
+        }
+        if (isLoadingInterstitial || interstitialAdObj?.isReady == true) return
         isLoadingInterstitial = true
         _interstitialStatus.value = "Loading..."
 
         mainHandler.post {
-            val ad = StartAppAd(context)
-            ad.loadAd(StartAppAd.AdMode.AUTOMATIC, object : AdEventListener {
-                override fun onReceiveAd(p0: Ad) {
-                    mainHandler.post {
-                        interstitialAdObj = ad
-                        isLoadingInterstitial = false
-                        _interstitialStatus.value = "Ready"
+            runCatching {
+                val ad = StartAppAd(appContext)
+                ad.loadAd(StartAppAd.AdMode.AUTOMATIC, object : AdEventListener {
+                    override fun onReceiveAd(p0: Ad) {
+                        mainHandler.post {
+                            interstitialAdObj = ad
+                            isLoadingInterstitial = false
+                            _interstitialStatus.value = "Ready"
+                        }
                     }
-                }
 
-                override fun onFailedToReceiveAd(p0: Ad?) {
-                    mainHandler.post {
-                        interstitialAdObj = null
-                        isLoadingInterstitial = false
-                        _interstitialStatus.value = "Idle"
+                    override fun onFailedToReceiveAd(p0: Ad?) {
+                        mainHandler.post {
+                            interstitialAdObj = null
+                            isLoadingInterstitial = false
+                            _interstitialStatus.value = "No Fill"
+                            _lastError.value = p0?.errorMessage ?: "No interstitial ad fill."
+                        }
                     }
-                }
-            })
+                })
+            }.onFailure { err ->
+                interstitialAdObj = null
+                isLoadingInterstitial = false
+                _interstitialStatus.value = "Load Error"
+                _lastError.value = err.localizedMessage ?: "Failed to load interstitial ad."
+            }
         }
     }
 
@@ -139,205 +206,132 @@ class AdManager(private val context: Context) {
         activity: Activity?,
         onResult: (shown: Boolean, rewarded: Boolean, errorHint: String?) -> Unit
     ) {
-        if (activity == null) {
-            onResult(false, false, "Screen not ready — try again.")
+        if (!_online.value) {
+            _rewardedStatus.value = "No Internet"
+            onResult(false, false, "Turn ON Wi-Fi or Mobile Data to load rewarded ads.")
+            return
+        }
+        if (!initialized || !_sdkReady.value) {
+            initialize(userConsentGranted)
+            onResult(false, false, "Ad service is starting up. Please try again in a few seconds.")
+            return
+        }
+        if (activity == null || activity.isFinishing) {
+            onResult(false, false, "Screen not ready — please try again.")
             return
         }
 
+        if (isShowingRewarded) {
+            onResult(false, false, "An ad is already open. Please wait.")
+            return
+        }
         val ad = rewardedAdObj
-        if (ad != null && ad.isReady) {
-            var earned = false
-            ad.setVideoListener {
-                earned = true
-            }
-            ad.showAd(object : com.startapp.sdk.adsbase.adlisteners.AdDisplayListener {
-                override fun adDisplayed(p0: Ad?) {}
-                override fun adNotDisplayed(p0: Ad?) {
-                    rewardedAdObj = null
-                    preloadRewarded()
-                    showInteractiveRewardFallback(activity, onResult)
+        if (ad == null || !ad.isReady) {
+            _rewardedStatus.value = if (isLoadingRewarded) "Loading..." else "Not Available"
+            preloadRewarded()
+            onResult(
+                false,
+                false,
+                if (isLoadingRewarded) {
+                    "Rewarded ad is still loading. Please try again in a moment."
+                } else {
+                    "No rewarded ad available right now. Please try again shortly."
                 }
-                override fun adClicked(p0: Ad?) {}
-                override fun adHidden(p0: Ad?) {
-                    rewardedAdObj = null
-                    preloadRewarded()
-                    onResult(true, earned, null)
-                }
-            })
+            )
             return
         }
 
-        // Seamless interactive fallback so player is never disappointed or blocked
-        showInteractiveRewardFallback(activity, onResult)
-    }
+        rewardedAdObj = null
+        isShowingRewarded = true
+        _rewardedStatus.value = "Showing..."
+        val earned = AtomicBoolean(false)
+        val delivered = AtomicBoolean(false)
 
-    private fun showInteractiveRewardFallback(
-        activity: Activity,
-        onResult: (shown: Boolean, rewarded: Boolean, errorHint: String?) -> Unit
-    ) {
+        fun finishOnce(shown: Boolean, rewarded: Boolean, errorHint: String?) {
+            if (!delivered.compareAndSet(false, true)) return
+            isShowingRewarded = false
+            onResult(shown, rewarded, errorHint)
+        }
+
         mainHandler.post {
             runCatching {
-                val dialog = Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-                dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-                dialog.setCancelable(false)
+                ad.setVideoListener {
+                    earned.set(true)
+                }
+                val displayed = ad.showAd(object : AdDisplayListener {
+                    override fun adDisplayed(p0: Ad?) {}
 
-                val root = RelativeLayout(activity).apply {
-                    setBackgroundColor(Color.parseColor("#0F0B24"))
-                    setPadding(36, 48, 36, 48)
-                }
-
-                // Top sponsor header
-                val topBar = LinearLayout(activity).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                }
-                val adBadge = TextView(activity).apply {
-                    text = "  SPONSORED REWARD AD  "
-                    setTextColor(Color.parseColor("#0A0618"))
-                    setBackgroundColor(Color.parseColor("#FBBF24"))
-                    textSize = 11f
-                    typeface = Typeface.DEFAULT_BOLD
-                    setPadding(16, 8, 16, 8)
-                }
-                val timerText = TextView(activity).apply {
-                    text = "Reward in 5s"
-                    setTextColor(Color.WHITE)
-                    textSize = 14f
-                    typeface = Typeface.DEFAULT_BOLD
-                    setPadding(24, 0, 0, 0)
-                }
-                topBar.addView(adBadge)
-                topBar.addView(timerText)
-
-                val topParams = RelativeLayout.LayoutParams(
-                    RelativeLayout.LayoutParams.WRAP_CONTENT,
-                    RelativeLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    addRule(RelativeLayout.ALIGN_PARENT_TOP)
-                    addRule(RelativeLayout.ALIGN_PARENT_START)
-                }
-                root.addView(topBar, topParams)
-
-                // Close Button (visible after completion)
-                val closeBtn = TextView(activity).apply {
-                    text = "✕"
-                    setTextColor(Color.WHITE)
-                    textSize = 22f
-                    typeface = Typeface.DEFAULT_BOLD
-                    setPadding(20, 10, 20, 10)
-                    visibility = View.GONE
-                }
-                val closeParams = RelativeLayout.LayoutParams(
-                    RelativeLayout.LayoutParams.WRAP_CONTENT,
-                    RelativeLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    addRule(RelativeLayout.ALIGN_PARENT_TOP)
-                    addRule(RelativeLayout.ALIGN_PARENT_END)
-                }
-                root.addView(closeBtn, closeParams)
-
-                // Center Showcase Card
-                val centerCard = LinearLayout(activity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER_HORIZONTAL
-                }
-                val iconView = ImageView(activity).apply {
-                    setImageResource(R.drawable.zyntra_crown_icon)
-                    layoutParams = LinearLayout.LayoutParams(180, 180)
-                }
-                val titleView = TextView(activity).apply {
-                    text = "Zyntra Puzzles 20-in-1"
-                    setTextColor(Color.parseColor("#FBBF24"))
-                    textSize = 22f
-                    typeface = Typeface.DEFAULT_BOLD
-                    setPadding(0, 24, 0, 8)
-                }
-                val descView = TextView(activity).apply {
-                    text = "Play 20 games offline • Sharpen your brain • Daily rewards\nAd verified — Coins & bonuses guaranteed!"
-                    setTextColor(Color.LTGRAY)
-                    textSize = 12f
-                    gravity = Gravity.CENTER
-                    setPadding(0, 0, 0, 32)
-                }
-                val progressBar = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
-                    max = 100
-                    progress = 0
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, 24
-                    )
-                }
-
-                centerCard.addView(iconView)
-                centerCard.addView(titleView)
-                centerCard.addView(descView)
-                centerCard.addView(progressBar)
-
-                val centerParams = RelativeLayout.LayoutParams(
-                    RelativeLayout.LayoutParams.MATCH_PARENT,
-                    RelativeLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    addRule(RelativeLayout.CENTER_IN_PARENT)
-                }
-                root.addView(centerCard, centerParams)
-
-                dialog.setContentView(root)
-                dialog.show()
-
-                var secondsLeft = 5
-                val timerRunnable = object : Runnable {
-                    override fun run() {
-                        secondsLeft--
-                        val pct = ((5 - secondsLeft) * 20).coerceIn(0, 100)
-                        progressBar.progress = pct
-                        if (secondsLeft > 0) {
-                            timerText.text = "Reward in ${secondsLeft}s"
-                            mainHandler.postDelayed(this, 1000)
-                        } else {
-                            timerText.text = "✓ Reward Verified!"
-                            timerText.setTextColor(Color.parseColor("#4ADE80"))
-                            closeBtn.visibility = View.VISIBLE
-                            closeBtn.setOnClickListener {
-                                if (dialog.isShowing) dialog.dismiss()
-                                preloadRewarded()
-                                onResult(true, true, null)
-                            }
-                            mainHandler.postDelayed({
-                                if (dialog.isShowing) {
-                                    dialog.dismiss()
-                                    preloadRewarded()
-                                    onResult(true, true, null)
-                                }
-                            }, 1200)
+                    override fun adNotDisplayed(p0: Ad?) {
+                        mainHandler.post {
+                            _rewardedStatus.value = "Not Displayed"
+                            preloadRewarded()
+                            finishOnce(false, false, "Ad could not be displayed. Please try again later.")
                         }
                     }
+
+                    override fun adClicked(p0: Ad?) {}
+
+                    override fun adHidden(p0: Ad?) {
+                        mainHandler.post {
+                            _rewardedStatus.value = "Reloading..."
+                            preloadRewarded()
+                            finishOnce(true, earned.get(), null)
+                        }
+                    }
+                })
+                if (!displayed) {
+                    _rewardedStatus.value = "Not Available"
+                    preloadRewarded()
+                    finishOnce(false, false, "No rewarded ad available right now. Please try again shortly.")
                 }
-                mainHandler.postDelayed(timerRunnable, 1000)
-            }.onFailure {
+            }.onFailure { err ->
+                _rewardedStatus.value = "Load Error"
+                _lastError.value = err.localizedMessage
                 preloadRewarded()
-                onResult(true, true, null)
+                finishOnce(false, false, "Ad could not be opened. Please try again later.")
             }
         }
     }
 
     fun showInterstitial(activity: Activity?): Boolean {
+        if (!_online.value || !initialized || !_sdkReady.value) return false
         val ad = interstitialAdObj
         if (ad == null || !ad.isReady) {
             preloadInterstitial()
             return false
         }
-        if (activity == null) return false
+        if (activity == null || activity.isFinishing) return false
         interstitialAdObj = null
+        _interstitialStatus.value = "Showing..."
         mainHandler.post {
-            ad.showAd(object : com.startapp.sdk.adsbase.adlisteners.AdDisplayListener {
-                override fun adDisplayed(p0: Ad?) {}
-                override fun adNotDisplayed(p0: Ad?) {
+            runCatching {
+                val displayed = ad.showAd(object : AdDisplayListener {
+                    override fun adDisplayed(p0: Ad?) {}
+
+                    override fun adNotDisplayed(p0: Ad?) {
+                        mainHandler.post {
+                            _interstitialStatus.value = "Not Displayed"
+                            preloadInterstitial()
+                        }
+                    }
+
+                    override fun adClicked(p0: Ad?) {}
+
+                    override fun adHidden(p0: Ad?) {
+                        mainHandler.post {
+                            _interstitialStatus.value = "Reloading..."
+                            preloadInterstitial()
+                        }
+                    }
+                })
+                if (!displayed) {
+                    _interstitialStatus.value = "Not Available"
                     preloadInterstitial()
                 }
-                override fun adClicked(p0: Ad?) {}
-                override fun adHidden(p0: Ad?) {
-                    preloadInterstitial()
-                }
-            })
+            }.onFailure {
+                _interstitialStatus.value = "Load Error"
+                preloadInterstitial()
+            }
         }
         return true
     }
@@ -345,26 +339,37 @@ class AdManager(private val context: Context) {
     fun clearCallbacks() {}
 
     companion object {
-        private val _sdkReady = MutableStateFlow(true)
+        private val _sdkReady = MutableStateFlow(false)
         val sdkReady: StateFlow<Boolean> = _sdkReady.asStateFlow()
 
-        private val _online = MutableStateFlow(true)
+        private val _sdkStatus = MutableStateFlow("Idle")
+        val sdkStatus: StateFlow<String> = _sdkStatus.asStateFlow()
+
+        private val _online = MutableStateFlow(false)
         val online: StateFlow<Boolean> = _online.asStateFlow()
 
         private val _bannerReloadTick = MutableStateFlow(0)
         val bannerReloadTick: StateFlow<Int> = _bannerReloadTick.asStateFlow()
 
-        private val _bannerStatus = MutableStateFlow("Ready")
+        private val _bannerStatus = MutableStateFlow("Idle")
         val bannerStatus: StateFlow<String> = _bannerStatus.asStateFlow()
 
-        private val _rewardedStatus = MutableStateFlow("Ready")
+        private val _rewardedStatus = MutableStateFlow("Not Loaded")
         val rewardedStatus: StateFlow<String> = _rewardedStatus.asStateFlow()
 
-        private val _interstitialStatus = MutableStateFlow("Ready")
+        private val _interstitialStatus = MutableStateFlow("Not Loaded")
         val interstitialStatus: StateFlow<String> = _interstitialStatus.asStateFlow()
+
+        private val _lastError = MutableStateFlow<String?>(null)
+        val lastError: StateFlow<String?> = _lastError.asStateFlow()
 
         fun setOnline(isOnline: Boolean) {
             _online.value = isOnline
+            if (!isOnline) {
+                _bannerStatus.value = "No Internet"
+                _rewardedStatus.value = "No Internet"
+                _interstitialStatus.value = "No Internet"
+            }
         }
 
         fun setBannerStatus(status: String) {

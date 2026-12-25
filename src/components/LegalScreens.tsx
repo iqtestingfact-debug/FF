@@ -51,7 +51,7 @@ export const LegalScreen: React.FC<LegalScreenProps> = ({
               <div>
                 <h2 className="font-display text-lg font-extrabold text-white">ZYNTRA PUZZLES</h2>
                 <p className="text-[11px] text-amber-300 font-bold">PLAY • SOLVE • UNLOCK • EXPLORE</p>
-                <p className="text-[10px] text-slate-300 mt-0.5">Version 2.0.0 · Dev Zyntra Puzzles</p>
+                <p className="text-[10px] text-slate-300 mt-0.5">Version 1.0.2 · Dev Zyntra Puzzles</p>
               </div>
             </div>
 
@@ -61,9 +61,9 @@ export const LegalScreen: React.FC<LegalScreenProps> = ({
                 <span>About the Game</span>
               </div>
               <p>
-                Zyntra Puzzles is a 20-game fantasy puzzle collection featuring procedural unlimited
-                levels, cumulative star collection, daily spin wheel, missions, virtual coin shop,
-                and rich visual themes — playable immediately with no login required.
+                Zyntra Puzzles is a 20-game fantasy puzzle collection featuring progressive levels,
+                star collection, daily spin wheel, missions, virtual coin shop, and visual themes
+                — playable immediately with no account login required.
               </p>
             </div>
 
@@ -96,23 +96,23 @@ export const LegalScreen: React.FC<LegalScreenProps> = ({
             <p className="text-[10px] text-slate-400">Effective Date: 2026 · Developer: Dev Zyntra Puzzles</p>
             <section>
               <h3 className="font-bold text-white mb-1">1. Instant Guest Access &amp; Local Storage</h3>
-              <p>Zyntra Puzzles does not require Google Sign-In, email registration, or passwords to play. Game progress, virtual coins, gems, themes, stars, and settings are stored locally on your device using browser/WebView storage.</p>
+              <p>Zyntra Puzzles does not require Google Sign-In, email registration, or passwords to play. Game progress, virtual coins, gems, themes, stars, and settings are stored locally on your device.</p>
             </section>
             <section>
-              <h3 className="font-bold text-white mb-1">2. Advertising &amp; Google AdMob SDK</h3>
-              <p>Production Android builds integrate Google AdMob to display Interstitial, Native, and optional Rewarded Video advertisements. AdMob may process device information, advertising identifiers (AAID), IP-derived approximate location, and ad interaction metrics per Google’s privacy policies to serve and measure ads and prevent fraud.</p>
+              <h3 className="font-bold text-white mb-1">2. Advertising &amp; Start.io SDK</h3>
+              <p>The native Android app integrates the <strong>Start.io (formerly StartApp) SDK</strong> to display Banner, Interstitial, and optional Rewarded Video advertisements. Start.io may collect device information, Android Advertising ID (AAID), IP-derived approximate location, and ad interaction metrics in accordance with Start.io’s privacy policy (https://www.start.io/policy/privacy-policy/) to serve and measure ads and prevent fraud.</p>
             </section>
             <section>
               <h3 className="font-bold text-white mb-1">3. Rewarded Video Verification</h3>
-              <p>Virtual rewards (such as +100 Coins, extra moves, hints, or extra spins) are granted only after a rewarded ad callback completes. Closing an ad early cancels the reward.</p>
+              <p>Virtual rewards (such as +30 Coins, extra moves, hints, or extra spins) are granted only after a rewarded ad callback completes. If no ad is available or an ad is closed early, no reward is credited.</p>
             </section>
             <section>
-              <h3 className="font-bold text-white mb-1">4. Internet Connection &amp; Zero Account Login</h3>
-              <p>Zyntra Puzzles requires an active internet connection for live advertising and smooth updates, with no Google Sign-In, Firebase account, or leaderboard required. Your game progress stays locally on your device.</p>
+              <h3 className="font-bold text-white mb-1">4. Internet Connection &amp; Guest Play</h3>
+              <p>Zyntra Puzzles requires an active internet connection for advertising and live checks — it is not an offline-only game. No Google Sign-In, account login, or online leaderboard is required; your progress is stored locally on your device.</p>
             </section>
             <section>
               <h3 className="font-bold text-white mb-1">5. Children’s Privacy &amp; Your Rights</h3>
-              <p>You can export, restore, or reset your local data anytime inside Settings. For privacy requests, data deletion, or questions regarding children’s privacy, email us directly at <strong className="text-cyan-200">teamjsrofficial517@gmail.com</strong>.</p>
+              <p>You can export, restore, or reset your local save data anytime inside Settings. For privacy requests, data deletion, or questions regarding children’s privacy, email us directly at <strong className="text-cyan-200">teamjsrofficial517@gmail.com</strong>.</p>
             </section>
           </div>
         )}
@@ -149,7 +149,7 @@ export const LegalScreen: React.FC<LegalScreenProps> = ({
               <span>Help &amp; Support</span>
             </div>
             <p><strong className="text-white">Q: Do I need to sign in?</strong><br />No! Open the game and play immediately. Your nickname and avatar can be customized anytime under Profile.</p>
-            <p><strong className="text-white">Q: How do I earn Coins fast?</strong><br />Complete levels, spin the Daily Wheel, finish Daily Missions, claim Daily Rewards, or watch optional Rewarded Ads (+100 Coins).</p>
+            <p><strong className="text-white">Q: How do I earn Coins fast?</strong><br />Complete levels, spin the Daily Wheel, finish Daily Missions, claim Daily Rewards, or watch optional Rewarded Ads (+30 Coins when available).</p>
             <p><strong className="text-white">Q: Where is my progress saved?</strong><br />Progress saves automatically after every move and level completion on your device.</p>
             <p><strong className="text-white">Q: Need help or found a bug?</strong><br />Email us at <strong className="text-cyan-200">teamjsrofficial517@gmail.com</strong> with your device model and game screen name.</p>
           </div>

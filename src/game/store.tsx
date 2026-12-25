@@ -519,7 +519,7 @@ export const GameStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       pushToast('Daily ad cap reached', 'Try again tomorrow or use currency.', 'info');
       return;
     }
-    // Use native Android AdMob SDK when running inside the Android WebView shell
+    // Use native Android ad bridge if hosted inside a native shell
     const handledNatively = showNativeRewarded(req.placement, (rewarded) => {
       if (rewarded) {
         applyVerifiedAdReward(req);

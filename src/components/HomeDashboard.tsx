@@ -238,15 +238,31 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
       {/* Main Scrollable Home Content */}
       <main className="relative z-10 flex-1 overflow-y-auto no-scrollbar px-3.5 pb-3 space-y-3 min-h-0">
-        {/* Compact Brand Header */}
-        <div className="flex items-center justify-between pt-0.5">
-          <div>
-            <h1 className="font-display text-xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-amber-300 to-cyan-200">
-              ZYNTRA PUZZLES
-            </h1>
-            <p className="text-[10px] font-semibold tracking-wider text-cyan-200/75 uppercase">
-              Select a game · Play · Unlock Themes
-            </p>
+        {/* Compact Premium Brand Header (Existing Crown Z Icon + Existing Game Logo) */}
+        <div className="flex items-center justify-between gap-2 pt-0.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center -space-x-2 shrink-0">
+              <img
+                src={state.settings.customLogoDataUrl || GAME_ASSETS.altIcon}
+                alt="Zyntra Crown Z icon"
+                referrerPolicy="no-referrer"
+                className="relative z-10 w-9 h-9 rounded-xl border-2 border-amber-300/90 object-cover shadow-[0_0_12px_rgba(251,191,36,0.35)]"
+              />
+              <img
+                src={GAME_ASSETS.appIcon}
+                alt="Zyntra Puzzles game logo"
+                referrerPolicy="no-referrer"
+                className="w-9 h-9 rounded-xl border-2 border-cyan-300/80 object-cover shadow-[0_0_12px_rgba(56,189,248,0.3)]"
+              />
+            </div>
+            <div className="min-w-0 leading-tight">
+              <h1 className="font-display text-lg font-extrabold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-amber-300 to-cyan-200 truncate">
+                ZYNTRA PUZZLES
+              </h1>
+              <p className="text-[9px] font-bold tracking-[0.14em] text-cyan-200/80 uppercase truncate">
+                Play · Solve · Unlock · Explore
+              </p>
+            </div>
           </div>
           {lastPlayedMeta && (
             <button
@@ -255,12 +271,58 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 sfx.click();
                 onStartGame(lastPlayedMeta.id);
               }}
-              className="px-2.5 h-8 rounded-lg bg-white/10 hover:bg-white/18 border border-white/15 text-[10px] font-bold text-amber-200 whitespace-nowrap cursor-pointer"
+              className="px-2.5 h-8 rounded-lg bg-white/10 hover:bg-white/18 border border-white/15 text-[10px] font-bold text-amber-200 whitespace-nowrap shrink-0 cursor-pointer"
             >
               Resume {lastPlayedMeta.name.split(' ')[0]}
             </button>
           )}
         </div>
+
+        {/* Big Featured Arrow Puzzle Game Card */}
+        <section
+          aria-label="Featured Arrow Puzzle Game"
+          data-testid="featured-arrow-puzzle-card"
+          className="relative rounded-3xl p-3.5 border-2 border-cyan-300/60 overflow-hidden"
+          style={{
+            background:
+              'linear-gradient(135deg, rgba(14,116,144,0.88) 0%, rgba(55,48,163,0.9) 55%, rgba(15,23,42,0.96) 100%)',
+            boxShadow: '0 14px 30px rgba(34,211,238,0.28), inset 0 1px 0 rgba(255,255,255,0.28)',
+          }}
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-16 h-16 rounded-2xl bg-[#07152e]/85 border-2 border-cyan-300/70 flex items-center justify-center shrink-0 shadow-[0_8px_18px_rgba(0,0,0,0.45)]">
+              <GameThumbArt gameId="arrow-puzzle" accent="#22d3ee" className="w-12 h-12" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <span className="px-1.5 py-0.5 rounded bg-amber-400 text-[9px] font-black uppercase tracking-wider text-slate-950">
+                  NEW
+                </span>
+                <span className="text-[10px] font-extrabold text-cyan-100 uppercase tracking-wider">
+                  3 Lives · Easy → Expert
+                </span>
+              </div>
+              <h2 className="font-display text-xl font-extrabold text-white leading-tight mt-0.5">
+                Arrow Puzzle
+              </h2>
+              <p className="text-[11px] text-cyan-50/90 leading-snug">
+                Tap clear arrows to escape. Remove blockers first or lose a life!
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            data-testid="play-arrow-puzzle-home-btn"
+            onClick={() => {
+              sfx.click();
+              onStartGame('arrow-puzzle');
+            }}
+            className="zyntra-shimmer mt-2.5 w-full h-11 rounded-2xl zyntra-btn-gold border border-yellow-100/80 font-display font-extrabold text-sm tracking-wide text-[#241300] flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Play className="w-4 h-4 fill-current" />
+            <span>PLAY ARROW PUZZLE</span>
+          </button>
+        </section>
 
         {/* Dynamic Play Showcase Card (Updates automatically for ANY selected game!) */}
         <section
@@ -409,7 +471,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               }}
               className="text-[11px] font-bold text-cyan-300 flex items-center gap-0.5 cursor-pointer"
             >
-              <span>All 20 Games</span>
+              <span>All 21 Games</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>

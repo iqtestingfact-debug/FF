@@ -29,6 +29,7 @@ import { SpinWheelScreen } from './components/SpinWheelScreen';
 import { ThemeShopScreen } from './components/ThemeShopScreen';
 import { ViewportLockGuard } from './components/ViewportLockGuard';
 import { WaterSortLevelsScreen } from './components/WaterSortLevelsScreen';
+import { ArrowPuzzleGame } from './components/games/ArrowPuzzleGame';
 import { BlockPuzzleGame } from './components/games/BlockPuzzleGame';
 import {
   JigsawGame,
@@ -182,6 +183,8 @@ function ZyntraShell() {
         return <TileMatchGame {...common} />;
       case 'number-connect':
         return <NumberConnectGame {...common} />;
+      case 'arrow-puzzle':
+        return <ArrowPuzzleGame {...common} />;
       default:
         return (
           <BlockPuzzleGame

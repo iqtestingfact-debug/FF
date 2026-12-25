@@ -48,6 +48,7 @@ class GameRepository(context: Context) {
         put("totalLinesCleared", s.totalLinesCleared)
         put("currentBlockStage", s.currentBlockStage)
         put("currentWaterSortLevel", s.currentWaterSortLevel)
+        put("currentArrowStage", s.currentArrowStage)
         put("adsWatchedTotal", s.adsWatchedTotal)
         put("gamesSinceLastInterstitial", s.gamesSinceLastInterstitial)
         put("dailyStreakDay", s.dailyStreakDay)
@@ -191,6 +192,7 @@ class GameRepository(context: Context) {
             stageProgress = stages,
             currentBlockStage = o.optInt("currentBlockStage", 1).coerceAtLeast(1),
             currentWaterSortLevel = o.optInt("currentWaterSortLevel", 1).coerceAtLeast(1),
+            currentArrowStage = o.optInt("currentArrowStage", 1).coerceAtLeast(1),
             unlockedThemeIds = unlocked,
             selectedThemeByGame = selected,
             inventory = inv,

@@ -90,6 +90,7 @@ fun HomeScreen(
 
     val selectedMeta = GameCatalog.GAME_BY_ID[state.selectedGameId] ?: GameCatalog.GAMES.first()
     val selectedStage = when (selectedMeta.id) {
+        GameId.ARROW_PUZZLE -> state.currentArrowStage
         GameId.BLOCK -> state.currentBlockStage
         GameId.WATER_SORT -> state.currentWaterSortLevel
         else -> (state.stageProgress[selectedMeta.id]?.keys?.maxOrNull() ?: 1)
@@ -204,16 +205,47 @@ fun HomeScreen(
                         .weight(1f)
                         .padding(horizontal = 8.dp)
                 ) {
-                    ZyntraLogoImage(
-                        customLogoPath = state.settings.customLogoPath,
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                            .border(2.dp, ZyntraColors.Gold, RoundedCornerShape(18.dp))
-                    )
+                    // Premium Paired Brand Lockup: Existing Crown Z Icon + Existing Game Logo
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    ) {
+                        ZyntraLogoImage(
+                            customLogoPath = state.settings.customLogoPath,
+                            fallbackRes = R.drawable.zyntra_crown_icon,
+                            modifier = Modifier
+                                .size(50.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .border(2.dp, ZyntraColors.Gold, RoundedCornerShape(14.dp))
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Image(
+                            painter = painterResource(id = R.drawable.zyntra_app_icon),
+                            contentDescription = "Zyntra Puzzles Game Logo",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(50.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .border(2.dp, ZyntraColors.Cyan.copy(alpha = 0.85f), RoundedCornerShape(14.dp))
+                        )
+                    }
                     Spacer(Modifier.height(6.dp))
-                    Text("ZYNTRA", color = ZyntraColors.Gold, fontWeight = FontWeight.Black, fontSize = 30.sp, letterSpacing = 1.5.sp)
-                    Text("PUZZLES", color = ZyntraColors.Cyan, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, letterSpacing = 3.sp)
+                    Text(
+                        "ZYNTRA",
+                        color = ZyntraColors.Gold,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 28.sp,
+                        letterSpacing = 2.sp,
+                        lineHeight = 30.sp
+                    )
+                    Text(
+                        "PUZZLES",
+                        color = ZyntraColors.Cyan,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 13.sp,
+                        letterSpacing = 4.sp
+                    )
                     Spacer(Modifier.height(10.dp))
 
                     // Dynamic Selected Game Card
@@ -345,13 +377,64 @@ fun HomeScreen(
 
             Spacer(Modifier.weight(1f))
 
+            Spacer(Modifier.height(6.dp))
+
+            // Featured Premium Arrow Puzzle Hero Card
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF0C3554), Color(0xFF1A1E4E))))
+                    .border(1.5.dp, ZyntraColors.Cyan.copy(alpha = 0.85f), RoundedCornerShape(16.dp))
+                    .clickable { onLaunchGame(GameId.ARROW_PUZZLE, state.currentArrowStage) }
+                    .padding(horizontal = 10.dp, vertical = 7.dp)
+            ) {
+                GameArtworkIcon(
+                    gameId = GameId.ARROW_PUZZLE,
+                    accentColor = ZyntraColors.Cyan,
+                    modifier = Modifier.size(40.dp).scale(pulseScale)
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(ZyntraColors.Rose)
+                                .padding(horizontal = 5.dp, vertical = 1.dp)
+                        ) {
+                            Text("NEW", color = Color.White, fontWeight = FontWeight.Black, fontSize = 8.sp)
+                        }
+                        Spacer(Modifier.width(6.dp))
+                        Text("ARROW PUZZLE", color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                    }
+                    Text(
+                        "Stage ${state.currentArrowStage} · 3 Lives · Easy → Expert",
+                        color = ZyntraColors.Cyan,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF4ADE80), Color(0xFF059669))))
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text("PLAY", color = Color(0xFF022C22), fontWeight = FontWeight.Black, fontSize = 11.sp)
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
             // Quick Bottom Launch Strip
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 GlossyButton(
-                    text = "20 Games",
+                    text = "21 Games",
                     onClick = { onNavigate(ScreenRoute.Market) },
                     topColor = Color(0xFFA78BFA),
                     bottomColor = Color(0xFF5B21B6),
@@ -407,7 +490,7 @@ fun HomeScreen(
 
             Spacer(Modifier.height(6.dp))
 
-            // Real Unity Ads BannerView
+            // Start.io Production Banner
             RealAdMobBanner()
         }
         }

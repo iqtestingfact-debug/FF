@@ -64,14 +64,14 @@ class ZyntraViewModel(app: Application) : AndroidViewModel(app) {
     init {
         syncAudioSettings(_state.value.settings)
         if (networkMonitor.isOnline.value) {
-            adManager.initialize()
+            adManager.initialize(_state.value.settings.consentGranted)
         }
         viewModelScope.launch {
             var wasOnline = networkMonitor.isOnline.value
             networkMonitor.isOnline.collect { onlineNow ->
                 if (onlineNow && !wasOnline) {
-                    adManager.initializeOrRetry()
-                    pushToast("Back Online", "Reloading Unity Ads...")
+                    adManager.initializeOrRetry(_state.value.settings.consentGranted)
+                    pushToast("Connected", "Refreshing ad service...")
                 }
                 wasOnline = onlineNow
             }
@@ -81,11 +81,11 @@ class ZyntraViewModel(app: Application) : AndroidViewModel(app) {
     fun checkInternetAndReloadAds() {
         val online = networkMonitor.refresh()
         if (online) {
-            adManager.initializeOrRetry()
+            adManager.initializeOrRetry(_state.value.settings.consentGranted)
             pushToast("Connected!", "Internet active — refreshing ads.")
         } else {
             audio.error()
-            pushToast("Still Offline", "Please turn ON Wi-Fi or Mobile Data.", isError = true)
+            pushToast("No Internet Connection", "Please turn ON Wi-Fi or Mobile Data.", isError = true)
         }
     }
 
@@ -116,7 +116,13 @@ class ZyntraViewModel(app: Application) : AndroidViewModel(app) {
 
     // --- Navigation ---
     fun navigate(route: ScreenRoute, replace: Boolean = false) {
-        audio.click()
+        if (route is ScreenRoute.Game) {
+            audio.setGameplayMusicMode(true)
+            audio.gameStart()
+        } else {
+            audio.setGameplayMusicMode(false)
+            audio.transition()
+        }
         _backStack.update { stack ->
             val next = if (replace) listOf(route) else stack + route
             _currentRoute.value = route
@@ -133,6 +139,7 @@ class ZyntraViewModel(app: Application) : AndroidViewModel(app) {
         updateAndSave { s ->
             val withSel = s.copy(selectedGameId = gameId)
             when (gameId) {
+                GameId.ARROW_PUZZLE -> withSel.copy(currentArrowStage = stage.coerceAtLeast(1))
                 GameId.BLOCK -> withSel.copy(currentBlockStage = stage.coerceAtLeast(1))
                 GameId.WATER_SORT -> withSel.copy(currentWaterSortLevel = stage.coerceIn(1, 520))
                 else -> withSel
@@ -156,12 +163,15 @@ class ZyntraViewModel(app: Application) : AndroidViewModel(app) {
         if (stack.size > 1) {
             val popped = stack.dropLast(1)
             _backStack.value = popped
-            _currentRoute.value = popped.last()
+            val target = popped.last()
+            _currentRoute.value = target
+            audio.setGameplayMusicMode(target is ScreenRoute.Game)
             audio.click()
             return true
         }
         _currentRoute.value = ScreenRoute.Home
         _backStack.value = listOf(ScreenRoute.Home)
+        audio.setGameplayMusicMode(false)
         return true
     }
 
@@ -200,15 +210,25 @@ class ZyntraViewModel(app: Application) : AndroidViewModel(app) {
 
     fun addXp(amount: Int) {
         if (amount <= 0) return
-        val oldLevel = EconomyLogic.getLevelInfo(_state.value.xp).level
-        updateAndSave { it.copy(xp = it.xp + amount) }
-        val newLevel = EconomyLogic.getLevelInfo(_state.value.xp).level
-        if (newLevel > oldLevel) {
-            val bonusCoins = (newLevel - oldLevel) * 25
-            val bonusGems = (newLevel - oldLevel) * 1
-            updateAndSave { it.copy(coins = it.coins + bonusCoins, diamonds = it.diamonds + bonusGems) }
-            audio.victory()
-            pushToast("Level Up! Lv. $newLevel", "+$bonusCoins Coins & +$bonusGems Gem")
+        var leveledUpTo = 0
+        var bonusCoins = 0
+        var bonusGems = 0
+        updateAndSave { s ->
+            val oldLevel = EconomyLogic.getLevelInfo(s.xp).level
+            val nextXp = s.xp + amount
+            val newLevel = EconomyLogic.getLevelInfo(nextXp).level
+            if (newLevel > oldLevel) {
+                leveledUpTo = newLevel
+                bonusCoins = (newLevel - oldLevel) * 25
+                bonusGems = (newLevel - oldLevel) * 1
+                s.copy(xp = nextXp, coins = s.coins + bonusCoins, diamonds = s.diamonds + bonusGems)
+            } else {
+                s.copy(xp = nextXp)
+            }
+        }
+        if (leveledUpTo > 0) {
+            audio.levelUp()
+            pushToast("Level Up! Lv. $leveledUpTo", "+$bonusCoins Coins & +$bonusGems Gem")
         }
     }
 
@@ -571,20 +591,21 @@ class ZyntraViewModel(app: Application) : AndroidViewModel(app) {
         _victory.value = null
     }
 
-    // --- Rewarded Ads (Start.io + Guaranteed Interactive Reward) ---
+    // --- Rewarded Ads (Start.io Production SDK) ---
     fun requestRewardedAd(placement: String, rewardLabel: String, onVerified: () -> Unit) {
         val activity = hostActivity
         adManager.showRewarded(activity) { shown, rewarded, errorHint ->
             if (shown) {
                 if (rewarded) {
                     updateAndSave { it.copy(adsWatchedTotal = it.adsWatchedTotal + 1) }
+                    audio.rewardSound()
                     onVerified()
-                    pushToast("Reward Verified", rewardLabel)
+                    pushToast("Reward Earned", rewardLabel)
                 } else {
-                    pushToast("Ad Closed Early", "Watch full ad to earn reward.", isError = true)
+                    pushToast("Ad Closed Early", "Watch the full ad to earn your reward.", isError = true)
                 }
             } else {
-                pushToast("Ad Unavailable", errorHint ?: "Please try again in a moment.", isError = true)
+                pushToast("Ad Unavailable", errorHint ?: "No production ad available right now.", isError = true)
             }
         }
     }
@@ -594,6 +615,9 @@ class ZyntraViewModel(app: Application) : AndroidViewModel(app) {
         updateAndSave { s ->
             val nextSettings = transform(s.settings).copy(language = "English")
             syncAudioSettings(nextSettings)
+            if (nextSettings.consentGranted != s.settings.consentGranted) {
+                adManager.updateConsent(nextSettings.consentGranted)
+            }
             s.copy(settings = nextSettings)
         }
     }

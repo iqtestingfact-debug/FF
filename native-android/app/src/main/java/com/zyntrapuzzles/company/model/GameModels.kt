@@ -20,7 +20,8 @@ enum class GameId(val id: String) {
     HEXA_PUZZLE("hexa-puzzle"),
     PATTERN_MASTER("pattern-master"),
     TILE_MATCH("tile-match"),
-    NUMBER_CONNECT("number-connect");
+    NUMBER_CONNECT("number-connect"),
+    ARROW_PUZZLE("arrow-puzzle");
 
     companion object {
         fun fromId(raw: String): GameId = entries.firstOrNull { it.id == raw } ?: BLOCK
@@ -164,6 +165,7 @@ data class PersistedState(
     val stageProgress: Map<GameId, Map<Int, StageRecord>> = emptyMap(),
     val currentBlockStage: Int = 1,
     val currentWaterSortLevel: Int = 1,
+    val currentArrowStage: Int = 1,
     val unlockedThemeIds: Set<String> = emptySet(),
     val selectedThemeByGame: Map<GameId, String> = emptyMap(),
     val inventory: Map<PowerUpType, Int> = mapOf(

@@ -248,7 +248,7 @@ fun RealAdMobBanner(modifier: Modifier = Modifier) {
             setBannerListener(object : com.startapp.sdk.ads.banner.BannerListener {
                 override fun onReceiveAd(p0: android.view.View?) {
                     adLoaded = true
-                    AdManager.setBannerStatus("Ready")
+                    AdManager.setBannerStatus("Live")
                 }
 
                 override fun onFailedToReceiveAd(p0: android.view.View?) {
@@ -264,14 +264,24 @@ fun RealAdMobBanner(modifier: Modifier = Modifier) {
     }
 
     LaunchedEffect(sdkReady, online, reloadTick) {
-        if (sdkReady && online) {
+        if (!online) {
+            adLoaded = false
+            AdManager.setBannerStatus("No Internet")
+        } else if (sdkReady) {
             AdManager.setBannerStatus("Loading...")
+            runCatching { banner.loadAd() }
+                .onFailure {
+                    adLoaded = false
+                    AdManager.setBannerStatus("Load Error")
+                }
+        } else {
+            AdManager.setBannerStatus("Waiting...")
         }
     }
 
     Box(
         contentAlignment = Alignment.Center,
-        modifier = if (sdkReady && online) {
+        modifier = if (sdkReady && online && adLoaded) {
             modifier
                 .fillMaxWidth()
                 .height(54.dp)
@@ -280,10 +290,12 @@ fun RealAdMobBanner(modifier: Modifier = Modifier) {
         } else {
             modifier
                 .fillMaxWidth()
-                .height(1.dp)
+                .height(0.dp)
         }
     ) {
-        AndroidView(factory = { banner })
+        if (sdkReady && online) {
+            AndroidView(factory = { banner })
+        }
     }
 }
 
@@ -293,6 +305,15 @@ fun AdBannerCard(
     onWatchAd: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val rewardedStatus by AdManager.rewardedStatus.collectAsState()
+    val online by AdManager.online.collectAsState()
+    val statusLine = when {
+        !online -> "Internet required to load rewarded ads"
+        rewardedStatus == "Ready" -> "Production ad ready · Earn +30 Coins"
+        rewardedStatus == "Loading..." -> "Loading rewarded ad... (+30 Coins)"
+        rewardedStatus == "No Fill" || rewardedStatus == "Not Available" -> "No ad available right now · Tap to retry"
+        else -> "Optional rewarded ad · Earn +30 Coins"
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
@@ -327,7 +348,7 @@ fun AdBannerCard(
                 Spacer(Modifier.width(6.dp))
                 Text(placement, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Text("Watch rewarded ad to earn +30 Coins", color = ZyntraColors.TextMuted, fontSize = 10.sp)
+            Text(statusLine, color = ZyntraColors.TextMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(8.dp))
         GlossyButton(
@@ -447,7 +468,7 @@ fun ExitConfirmDialog(onDismiss: () -> Unit, onExit: () -> Unit) {
         onDismissRequest = onDismiss,
         containerColor = Color(0xFF1A1238),
         title = { Text("Exit Zyntra Puzzles?", color = Color.White, fontWeight = FontWeight.Bold) },
-        text = { Text("Your progress is saved offline on this device.", color = ZyntraColors.TextMuted) },
+        text = { Text("Your progress is saved locally on this device.", color = ZyntraColors.TextMuted) },
         confirmButton = {
             Button(
                 onClick = onExit,

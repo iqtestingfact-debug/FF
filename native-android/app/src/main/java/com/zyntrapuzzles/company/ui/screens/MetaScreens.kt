@@ -165,7 +165,7 @@ fun ProfileScreen(
                     .border(1.dp, ZyntraColors.Border, RoundedCornerShape(18.dp))
                     .padding(14.dp)
             ) {
-                Text("Display Name (Offline Guest Profile)", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text("Display Name (Guest Profile)", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -339,7 +339,7 @@ fun SettingsScreen(
                 Text("App Permissions (Android)", color = ZyntraColors.Gold, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Uses the privacy-friendly Android Photo Picker when you choose a custom logo (no broad storage access required), Internet for Unity Ads, and local on-device storage for game saves.",
+                    "Uses the privacy-friendly Android Photo Picker when you choose a custom logo (no broad storage access required), Internet for Start.io advertising and live checks, and local on-device storage for game progress.",
                     color = ZyntraColors.TextMuted,
                     fontSize = 11.sp
                 )
@@ -347,7 +347,7 @@ fun SettingsScreen(
 
             SettingsCard {
                 Text("About Zyntra Puzzles", color = ZyntraColors.Gold, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                Text("Version : 1.0.0", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text("Version : 1.0.2", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Text("Dev : Zyntra Puzzles", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Text("Email : teamjsrofficial517@gmail.com", color = ZyntraColors.Cyan, fontSize = 12.sp)
             }
@@ -453,10 +453,10 @@ fun LegalScreen(
     onOpenDiamonds: () -> Unit
 ) {
     val body = when (type) {
-        LegalType.PRIVACY -> "Zyntra Puzzles stores your game progress, coins, unlocked themes, custom logo, and preferences locally on your device. No login is required. Unity Ads SDK is used to display banner, interstitial, and optional rewarded ads. An active internet connection is required. Contact: teamjsrofficial517@gmail.com"
-        LegalType.TERMS -> "Zyntra Puzzles is a free-to-play puzzle game collection created by Dev Zyntra Puzzles. Virtual coins, gems, and boosters have no real-world monetary value and cannot be exchanged for cash."
-        LegalType.HELP -> "Need help? Tap Undo/Redo inside Water Sort or Block Puzzle to watch a short rewarded ad. Use Profile → Upload From Device to choose your own custom emblem. Reach support anytime at teamjsrofficial517@gmail.com."
-        LegalType.ABOUT -> "Zyntra Puzzles — Native Android Edition\nPlay • Solve • Unlock • Explore\n\nDeveloper: Dev Zyntra Puzzles\nEmail: teamjsrofficial517@gmail.com\n\nBuilt natively with Kotlin, Jetpack Compose, Material 3, MVVM, and Kotlin Coroutines (no WebView)."
+        LegalType.PRIVACY -> "Zyntra Puzzles stores your game progress, coins, unlocked themes, custom logo, and preferences locally on your device. No account login is required.\n\nAdvertising SDK (Start.io): This app integrates the Start.io (formerly StartApp) SDK to display Banner, Interstitial, and optional Rewarded Video advertisements. When online, Start.io may collect device information, Android Advertising ID (AAID), IP-derived approximate location, and ad interaction metrics in accordance with Start.io's privacy policy (https://www.start.io/policy/privacy-policy/). You can manage ad consent in Settings.\n\nInternet Requirement: An active internet connection is required for advertising and connected checks. This is not an offline-only game.\n\nSupport & Privacy Requests: teamjsrofficial517@gmail.com"
+        LegalType.TERMS -> "Zyntra Puzzles is a free-to-play 21-game puzzle collection created by Dev Zyntra Puzzles. Virtual coins, gems, stars, and boosters have no real-world monetary value and cannot be exchanged for cash. Optional rewarded ads grant bonuses only after full ad completion."
+        LegalType.HELP -> "Need help? Rewarded ads depend on live network availability and Start.io ad fill. If an ad is not available right now, please retry shortly while continuing to play normally. Use Profile → Upload From Device to pick a custom emblem. Support: teamjsrofficial517@gmail.com"
+        LegalType.ABOUT -> "Zyntra Puzzles — Native Android Edition (v1.0.2)\nPlay • Solve • Unlock • Explore\n\nFeatures 21 native puzzle games including Arrow Puzzle (3 lives, Easy→Expert), drag-and-drop Block Puzzle with XP progression, Water Sort (520 levels), daily rewards, theme unlocks, and Start.io advertising.\n\nDeveloper: Dev Zyntra Puzzles\nEmail: teamjsrofficial517@gmail.com"
     }
 
     AnimatedZyntraBackground(topColor = Color(0xFF1B1140), bottomColor = Color(0xFF080512)) {

@@ -69,8 +69,8 @@ export const RewardedAdModal: React.FC = () => {
             <p className="font-display text-lg font-extrabold text-white">{activeAd.placement}</p>
             <p className="text-xs text-violet-100/85 mt-1">
               {readyToClaim
-                ? 'Ad complete! Tap below to claim your reward.'
-                : 'Playing ad preview. Live AdMob serves inside the Android APK.'}
+                ? 'Preview complete. Live Start.io production ads serve in the published Android app.'
+                : 'Web preview only — live Start.io production ads serve inside the Android app.'}
             </p>
           </div>
           <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/40 border border-amber-300/40 text-sm font-black text-amber-200">
@@ -185,7 +185,7 @@ export const InterstitialAdModal: React.FC = () => {
             Sponsored Ad Break
           </p>
           <p className="text-xs text-cyan-100/80 leading-relaxed">
-            Interstitial slot after {interstitialAd.gamesPlayedCount} games. Live Google AdMob serves in the Android APK.
+            Interstitial slot after {interstitialAd.gamesPlayedCount} games. Web preview only — live Start.io ads serve in the Android app.
           </p>
         </div>
 

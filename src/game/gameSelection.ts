@@ -170,6 +170,13 @@ export const GAME_MARKET_DETAILS: Record<GameId, GameMarketDetails> = {
     musicProfile: 'sudoku',
     glowRgba: 'rgba(52, 211, 153, 0.42)',
   },
+  'arrow-puzzle': {
+    description: 'Clear blockers and launch every arrow off the board with 3 lives.',
+    primaryCategory: 'Logic',
+    categories: ['New Games', 'Popular', 'Logic', 'Puzzle', 'Strategy'],
+    musicProfile: 'logic',
+    glowRgba: 'rgba(34, 211, 238, 0.48)',
+  },
 };
 
 export const QUICK_PLAY_IDS: GameId[] = ['water-sort', 'block', 'sudoku', '2048'];

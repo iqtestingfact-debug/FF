@@ -85,7 +85,7 @@ fun GameMarketScreen(
     Column(
         modifier = Modifier.fillMaxSize()
     ) {
-        SubScreenHeader("Game Market (20 Games)", state.coins, state.diamonds, onBack, onOpenCoins, onOpenDiamonds)
+        SubScreenHeader("Game Market (21 Games)", state.coins, state.diamonds, onBack, onOpenCoins, onOpenDiamonds)
 
         OutlinedTextField(
             value = query,
@@ -146,6 +146,7 @@ fun GameMarketScreen(
                 val best = state.bestScores[game.id] ?: 0
                 val isSelected = state.selectedGameId == game.id
                 val stage = when (game.id) {
+                    GameId.ARROW_PUZZLE -> state.currentArrowStage
                     GameId.BLOCK -> state.currentBlockStage
                     GameId.WATER_SORT -> state.currentWaterSortLevel
                     else -> (state.stageProgress[game.id]?.keys?.maxOrNull() ?: 1)

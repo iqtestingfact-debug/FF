@@ -1,22 +1,17 @@
-// ZYNTRA PUZZLES — Official Google AdMob Production Configuration
-// Uses strictly Production App ID and Ad Unit IDs (Test Mode disabled).
+// ZYNTRA PUZZLES — Start.io Production Advertising Configuration
+// Real active Android App ID from Start.io Portal -> My Applications (138058812 is the Publisher Account ID).
+// Test mode is strictly DISABLED for production builds.
 
-export const ADMOB_PRODUCTION_IDS = {
-  appId: 'ca-app-pub-4204776616662779~8794966220',
-  interstitial: 'ca-app-pub-4204776616662779/2673635767',
-  rewarded: 'ca-app-pub-4204776616662779/2368540123',
-  banner: 'ca-app-pub-4204776616662779/5186275152',
+export const STARTIO_PRODUCTION_CONFIG = {
+  appId: '211245992',
+  publisherId: '138058812',
+  returnAdsEnabled: false,
 } as const;
-
-export const ACTIVE_ADMOB_IDS = ADMOB_PRODUCTION_IDS;
 
 export const AD_SETTINGS = {
   adsEnabled: true,
   testMode: false,
-  admobAppId: ACTIVE_ADMOB_IDS.appId,
-  interstitialAdUnitId: ACTIVE_ADMOB_IDS.interstitial,
-  rewardedAdUnitId: ACTIVE_ADMOB_IDS.rewarded,
-  bannerAdUnitId: ACTIVE_ADMOB_IDS.banner,
+  startIoAppId: STARTIO_PRODUCTION_CONFIG.appId,
   // Show an interstitial ad break automatically after every 3 to 4 completed games
   interstitialMinGames: 3,
   interstitialMaxGames: 4,
@@ -25,12 +20,12 @@ export const AD_SETTINGS = {
   coinsPerRewardedAd: 30,
 } as const;
 
-// Typed bridge interface exposed by Android MainActivity WebView (ZyntraAdsBridge.kt)
+// Typed bridge interface exposed when wrapped in a native Android shell (unused in standalone Kotlin/Compose APK)
 export interface ZyntraNativeAdsBridge {
   isAvailable?: () => boolean;
   showRewardedAd?: (placement: string, callbackId: string) => void;
   showInterstitialAd?: (placement: string) => void;
-  loadNativeAd?: (slotId: string) => string; // returns JSON string of ad assets or ""
+  loadNativeAd?: (slotId: string) => string;
   requestConsent?: () => void;
 }
 
@@ -41,7 +36,7 @@ declare global {
   }
 }
 
-export function hasNativeAdMobBridge(): boolean {
+export function hasNativeAdBridge(): boolean {
   if (typeof window === 'undefined') return false;
   return Boolean(window.ZyntraNativeAds && typeof window.ZyntraNativeAds.showRewardedAd === 'function');
 }

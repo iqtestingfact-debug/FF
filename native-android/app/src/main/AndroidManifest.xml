@@ -15,10 +15,13 @@
         android:theme="@style/Theme.ZyntraPuzzles"
         android:usesCleartextTraffic="false">
 
-        <!-- Start.io App ID (ID: 138058812) -->
+        <!-- Start.io Production Android App ID (from Start.io portal -> My Applications) -->
         <meta-data
             android:name="com.startapp.sdk.APPLICATION_ID"
-            android:value="138058812" />
+            android:value="211245992" />
+        <meta-data
+            android:name="com.startapp.sdk.RETURN_ADS_ENABLED"
+            android:value="false" />
 
         <activity
             android:name=".MainActivity"

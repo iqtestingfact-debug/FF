@@ -634,4 +634,26 @@ export const sfx = {
     playTone(scale[idx % scale.length], 0.18, 'triangle', 0.095);
     triggerHaptic(12);
   },
+  arrowExit(combo = 1) {
+    const base = 480 + Math.min(combo, 8) * 45;
+    playTone(base, 0.11, 'triangle', 0.09, base * 1.45, 0);
+    playTone(base * 1.5, 0.09, 'sine', 0.055, base * 1.9, 0.03);
+    triggerHaptic(12);
+  },
+  arrowBlocked() {
+    playTone(210, 0.13, 'sawtooth', 0.065, 118, 0);
+    playTone(145, 0.16, 'triangle', 0.06, 92, 0.05);
+    triggerHaptic([16, 20, 18]);
+  },
+  lifeLost() {
+    playTone(300, 0.16, 'sawtooth', 0.07, 175, 0);
+    playTone(190, 0.24, 'sine', 0.07, 110, 0.09);
+    triggerHaptic([30, 25, 40]);
+  },
+  respawn() {
+    [392.0, 523.25, 659.25, 783.99].forEach((f, i) => {
+      playTone(f, 0.18, 'triangle', 0.085, f * 1.08, i * 0.055);
+    });
+    triggerHaptic([14, 18, 26]);
+  },
 };

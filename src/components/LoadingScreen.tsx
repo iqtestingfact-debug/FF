@@ -26,7 +26,6 @@ const LIQUID_PARTICLES = [
 
 export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
   const { state } = useGameStore();
-  const logoSrc = state.settings.customLogoDataUrl || GAME_ASSETS.appIcon;
   const [progress, setProgress] = useState(10);
   const [msgIndex, setMsgIndex] = useState(0);
   const [audioActive, setAudioActive] = useState(() => isAudioUnlocked());
@@ -50,7 +49,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
       try {
         window.localStorage.getItem('zyntra_puzzles_save_v1');
       } catch {
-        // Offline storage optional
+        // Local browser storage optional
       }
       updateProgress(26, 0);
 
@@ -209,12 +208,20 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
             aria-hidden="true"
             className="absolute w-34 h-34 rounded-[34px] bg-gradient-to-tr from-cyan-400/40 via-purple-500/35 to-amber-400/40 blur-xl"
           />
-          <img
-            src={logoSrc}
-            alt="Zyntra Puzzles logo"
-            referrerPolicy="no-referrer"
-            className="relative w-28 h-28 rounded-[28px] border-2 border-amber-300/85 shadow-[0_0_44px_rgba(56,189,248,0.45),0_18px_36px_rgba(0,0,0,0.75)] animate-zyntra-float object-cover"
-          />
+          <div className="relative flex items-center gap-3 animate-zyntra-float">
+            <img
+              src={state.settings.customLogoDataUrl || GAME_ASSETS.altIcon}
+              alt="Zyntra Crown Z icon"
+              referrerPolicy="no-referrer"
+              className="w-22 h-22 rounded-[22px] border-2 border-amber-300/90 shadow-[0_0_32px_rgba(251,191,36,0.4),0_14px_28px_rgba(0,0,0,0.7)] object-cover"
+            />
+            <img
+              src={GAME_ASSETS.appIcon}
+              alt="Zyntra Puzzles logo"
+              referrerPolicy="no-referrer"
+              className="w-22 h-22 rounded-[22px] border-2 border-cyan-300/90 shadow-[0_0_32px_rgba(56,189,248,0.42),0_14px_28px_rgba(0,0,0,0.7)] object-cover"
+            />
+          </div>
         </div>
 
         <div className="flex flex-col items-center">

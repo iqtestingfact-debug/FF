@@ -220,6 +220,19 @@ export const GameThumbArt: React.FC<{
           <text x="24" y="39.5" textAnchor="middle" fill="#fff" fontSize="9" fontWeight="800">3</text>
         </svg>
       );
+    case 'arrow-puzzle':
+      return (
+        <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
+          <rect x="4" y="4" width="18" height="18" rx="5" fill="#22d3ee" stroke="#082f49" strokeWidth="1.5" />
+          <path d="M9 13h10M15 9l4 4-4 4" stroke="#082f49" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <rect x="26" y="4" width="18" height="18" rx="5" fill="#a855f7" stroke="#2e1065" strokeWidth="1.5" />
+          <path d="M35 18V8M31 12l4-4 4 4" stroke="#faf5ff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <rect x="4" y="26" width="18" height="18" rx="5" fill="#f59e0b" stroke="#451a03" strokeWidth="1.5" />
+          <path d="M13 30v10M9 36l4 4 4-4" stroke="#451a03" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <rect x="26" y="26" width="18" height="18" rx="5" fill="#10b981" stroke="#022c22" strokeWidth="1.5" />
+          <path d="M40 35H30M34 31l-4 4 4 4" stroke="#022c22" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </svg>
+      );
     default:
       return (
         <svg viewBox="0 0 48 48" className={className} aria-hidden="true">

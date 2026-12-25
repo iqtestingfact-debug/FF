@@ -828,16 +828,16 @@ export const SettingsScreen: React.FC<SubScreenProps> = ({
           </div>
         </section>
 
-        {/* App Permissions (Storage & Media declared in AndroidManifest.xml) */}
+        {/* App Permissions */}
         <section className="rounded-2xl zyntra-surface p-3.5 flex flex-col gap-2">
           <p className="flex items-center gap-2 text-xs font-extrabold text-amber-300">
             <HardDrive className="w-4 h-4" />
             App Permissions (Android)
           </p>
           <p className="text-[11px] text-cyan-100/80 leading-relaxed">
-            Storage &amp; Media permission (<span className="font-mono text-[10px] text-white">READ_MEDIA_IMAGES</span> /{' '}
-            <span className="font-mono text-[10px] text-white">READ_EXTERNAL_STORAGE</span>) is included in the
-            Android APK/AAB to let you upload a custom logo from your device gallery and store game saves safely.
+            Uses the privacy-friendly Android Photo Picker when you choose a custom emblem (no broad
+            storage permission required), Internet for Start.io advertising, and local on-device
+            storage for game saves.
           </p>
         </section>
 

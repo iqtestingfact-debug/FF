@@ -11,7 +11,8 @@ import com.zyntrapuzzles.company.model.ThemeItem
 object GameCatalog {
 
     val GAMES: List<GameMeta> = listOf(
-        GameMeta(GameId.BLOCK, "Block Puzzle", "10×10 classic drag & line clear", "Puzzle", 0xFFA855F7, 0xFF1B1140, 0xFF0D0822, false, "Easy", 9999, 16, 65),
+        GameMeta(GameId.ARROW_PUZZLE, "Arrow Puzzle", "Clear blocked arrows with 3 lives", "Logic", 0xFF06B6D4, 0xFF0B2942, 0xFF050F1E, false, "Easy", 9999, 20, 80, isNew = true),
+        GameMeta(GameId.BLOCK, "Block Puzzle", "10×10 real drag & drop + XP", "Puzzle", 0xFFA855F7, 0xFF1B1140, 0xFF0D0822, false, "Easy", 9999, 16, 65),
         GameMeta(GameId.WATER_SORT, "Water Sort", "Pour hues into pure flasks", "Logic", 0xFF22D3EE, 0xFF0D2F42, 0xFF07131E, false, "Easy", 520, 14, 60),
         GameMeta(GameId.SUDOKU, "Sudoku", "9×9 logic grid mastery", "Logic", 0xFF38BDF8, 0xFF102542, 0xFF081224, true, "Medium", 9999, 22, 85),
         GameMeta(GameId.GAME_2048, "2048", "Merge tiles to reach 2048", "Brain", 0xFFF59E0B, 0xFF33200F, 0xFF140C06, false, "Medium", 9999, 18, 70),
