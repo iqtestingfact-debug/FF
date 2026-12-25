@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronLeft, Palette, RotateCcw } from 'lucide-react';
-import { Direction, hasMoves2048, moveBoard2048 } from '../../game/logic/miniPuzzles';
+import { getCurrentLevelForGame } from '../../game/gameSelection';
 import { AD_CONFIG } from '../../game/logic/economy';
+import { difficultyBadge, getGame2048Target } from '../../game/logic/levelProgression';
+import { Direction, hasMoves2048, moveBoard2048 } from '../../game/logic/miniPuzzles';
 import { sfx } from '../../game/sound';
 import { useGameStore } from '../../game/store';
 import { AdBanner } from '../AdBanner';
@@ -30,6 +32,14 @@ export const Game2048: React.FC<{ onExitHome: () => void; onOpenThemeShop: () =>
   const { state, getSelectedTheme, recordGameFinish, requestRewardedAd, spendCoins, addXp } =
     useGameStore();
   const theme = getSelectedTheme('2048');
+  const [stage, setStage] = useState<number>(() =>
+    getCurrentLevelForGame('2048', state.stageProgress, state.currentBlockStage)
+  );
+  const targetTile = getGame2048Target(stage);
+  const difficulty = difficultyBadge(stage);
+  const rewardCoins = 90 + stage * 25;
+  const rewardXp = 110 + stage * 25;
+
   const [board, setBoard] = useState<number[][]>(() => makeStartBoard());
   const [score, setScore] = useState(0);
   const [status, setStatus] = useState<'playing' | 'paused' | 'victory' | 'gameover'>('playing');
@@ -48,16 +58,16 @@ export const Game2048: React.FC<{ onExitHome: () => void; onOpenThemeShop: () =>
     if (res.gained > 0) sfx.merge2048(res.gained);
     else sfx.flip();
 
-    const reached2048 = next.some((r) => r.some((v) => v >= 2048));
-    if (reached2048) {
+    const reachedTarget = next.some((r) => r.some((v) => v >= targetTile));
+    if (reachedTarget) {
       recordGameFinish({
         gameId: '2048',
-        stage: 1,
+        stage,
         score: nextScore,
         stars: 3,
         outcome: 'victory',
-        coinsEarned: 120,
-        xpEarned: 140,
+        coinsEarned: rewardCoins,
+        xpEarned: rewardXp,
         durationSec: 60,
       });
       sfx.victory();
@@ -84,7 +94,8 @@ export const Game2048: React.FC<{ onExitHome: () => void; onOpenThemeShop: () =>
     return theme.palette[idx];
   };
 
-  const restart = () => {
+  const restart = (nextStage = stage) => {
+    setStage(nextStage);
     setBoard(makeStartBoard());
     setScore(0);
     setStatus('playing');
@@ -108,9 +119,11 @@ export const Game2048: React.FC<{ onExitHome: () => void; onOpenThemeShop: () =>
           <ChevronLeft className="w-5 h-5" />
         </button>
         <div className="text-center">
-          <p className="font-display text-lg font-extrabold text-white leading-none">2048</p>
+          <p className="font-display text-lg font-extrabold text-white leading-none">
+            2048 · Lv.{stage}
+          </p>
           <p className="font-mono text-xs text-amber-300 tabular-nums mt-0.5">
-            Score {score} · Best {Math.max(state.bestScores['2048'] ?? 0, score)}
+            {difficulty} · Goal {targetTile} · Score {score}
           </p>
         </div>
         <button
@@ -159,7 +172,7 @@ export const Game2048: React.FC<{ onExitHome: () => void; onOpenThemeShop: () =>
           </button>
           <button
             type="button"
-            onClick={restart}
+            onClick={() => restart(stage)}
             aria-label="Restart 2048"
             className="h-12 rounded-xl zyntra-surface flex items-center justify-center text-amber-300 active:scale-95"
           >
@@ -199,15 +212,15 @@ export const Game2048: React.FC<{ onExitHome: () => void; onOpenThemeShop: () =>
       )}
       {status === 'victory' && (
         <VictoryModal
-          title="2048 Mastered!"
+          title={`Goal ${targetTile} Reached!`}
           score={score}
           bestScore={Math.max(state.bestScores['2048'] ?? 0, score)}
           stars={3}
-          coinsEarned={120}
-          xpEarned={140}
+          coinsEarned={rewardCoins}
+          xpEarned={rewardXp}
           onClaimNormal={() => {}}
-          onClaimTriple={() => addXp(140)}
-          onNextStage={restart}
+          onClaimTriple={() => addXp(rewardXp)}
+          onNextStage={() => restart(stage + 1)}
           onHome={onExitHome}
         />
       )}
@@ -226,7 +239,7 @@ export const Game2048: React.FC<{ onExitHome: () => void; onOpenThemeShop: () =>
           onContinueWithCoins={() => {
             if (spendCoins(AD_CONFIG.continueCoinCost, 'Continue 2048')) removeSmallTiles();
           }}
-          onRetry={restart}
+          onRetry={() => restart(stage)}
           onHome={onExitHome}
         />
       )}

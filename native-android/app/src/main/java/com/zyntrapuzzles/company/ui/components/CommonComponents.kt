@@ -242,17 +242,29 @@ fun RealAdMobBanner(modifier: Modifier = Modifier) {
     val online by AdManager.online.collectAsState()
     val reloadTick by AdManager.bannerReloadTick.collectAsState()
     var adLoaded by remember { mutableStateOf(false) }
+    var bannerCollapsed by remember { mutableStateOf(false) }
+    var failedAttempts by remember { mutableStateOf(0) }
 
     val banner = remember(context) {
         Banner(context).apply {
+            layoutParams = android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            )
             setBannerListener(object : com.startapp.sdk.ads.banner.BannerListener {
                 override fun onReceiveAd(p0: android.view.View) {
                     adLoaded = true
+                    bannerCollapsed = false
+                    failedAttempts = 0
                     AdManager.setBannerStatus("Live")
                 }
 
                 override fun onFailedToReceiveAd(p0: android.view.View?) {
                     adLoaded = false
+                    failedAttempts += 1
+                    if (failedAttempts >= 3) {
+                        bannerCollapsed = true
+                    }
                     AdManager.setBannerStatus("No Fill")
                 }
 
@@ -266,12 +278,17 @@ fun RealAdMobBanner(modifier: Modifier = Modifier) {
     LaunchedEffect(sdkReady, online, reloadTick) {
         if (!online) {
             adLoaded = false
+            bannerCollapsed = true
+            failedAttempts = 0
             AdManager.setBannerStatus("No Internet")
         } else if (sdkReady) {
+            bannerCollapsed = false
+            failedAttempts = 0
             AdManager.setBannerStatus("Loading...")
             runCatching { banner.loadAd() }
                 .onFailure {
                     adLoaded = false
+                    bannerCollapsed = true
                     AdManager.setBannerStatus("Load Error")
                 }
         } else {
@@ -279,22 +296,36 @@ fun RealAdMobBanner(modifier: Modifier = Modifier) {
         }
     }
 
+    LaunchedEffect(failedAttempts, sdkReady, online) {
+        if (sdkReady && online && !adLoaded && failedAttempts in 1..2) {
+            kotlinx.coroutines.delay(12_000L)
+            if (online && sdkReady && !adLoaded) {
+                AdManager.setBannerStatus("Retrying...")
+                runCatching { banner.loadAd() }
+            }
+        }
+    }
+
+    val showSlot = sdkReady && online && !bannerCollapsed
     Box(
         contentAlignment = Alignment.Center,
-        modifier = if (sdkReady && online && adLoaded) {
+        modifier = if (showSlot) {
             modifier
                 .fillMaxWidth()
                 .height(54.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(Color(0xFF0E0A1F))
+                .background(if (adLoaded) Color(0xFF0E0A1F) else Color(0x660E0A1F))
         } else {
             modifier
                 .fillMaxWidth()
                 .height(0.dp)
         }
     ) {
-        if (sdkReady && online) {
-            AndroidView(factory = { banner })
+        if (sdkReady && online && !bannerCollapsed) {
+            AndroidView(
+                factory = { banner },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

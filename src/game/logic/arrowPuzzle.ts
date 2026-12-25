@@ -212,7 +212,18 @@ export function generateArrowLevel(level: number): ArrowBoard {
           ? 130 + safeLevel * 3
           : 170 + safeLevel * 3;
 
-  for (let attempt = 0; attempt < 24; attempt++) {
+  let bestBoard: ArrowTile[] | null = null;
+  let bestScore = -1;
+  const maxFreeRatio =
+    difficulty === 'Easy'
+      ? 0.58
+      : difficulty === 'Medium'
+        ? 0.45
+        : difficulty === 'Hard'
+          ? 0.35
+          : 0.28;
+
+  for (let attempt = 0; attempt < 28; attempt++) {
     const rng = makeRng(safeLevel * 7919 + attempt * 104729 + 17);
     const occupied: boolean[][] = Array.from({ length: rows }, () =>
       Array.from({ length: cols }, () => false)
@@ -237,7 +248,7 @@ export function generateArrowLevel(level: number): ArrowBoard {
           .filter((d) => isRayClear(occupied, rows, cols, r, c, d))
           .map((d) => ({
             dir: d,
-            score: rayLengthToBorder(rows, cols, r, c, d) + Math.floor(rng() * 3),
+            score: rayLengthToBorder(rows, cols, r, c, d) * 2 + Math.floor(rng() * 3),
           }))
           .sort((a, b) => b.score - a.score);
 
@@ -257,17 +268,29 @@ export function generateArrowLevel(level: number): ArrowBoard {
     }
 
     if (placed.length >= 6 && isArrowBoardSolvable(placed, rows, cols)) {
-      return {
-        level: safeLevel,
-        rows,
-        cols,
-        difficulty,
-        arrows: placed,
-        initialCount: placed.length,
-        coinReward,
-        xpReward,
-      };
+      const ready = countReadyArrows(placed, rows, cols);
+      const blockedCount = placed.length - ready;
+      const freeRatio = ready / placed.length;
+      const bonus = freeRatio <= maxFreeRatio ? 100 : 0;
+      const candidateScore = bonus + blockedCount * 5 + placed.length;
+      if (candidateScore > bestScore) {
+        bestScore = candidateScore;
+        bestBoard = placed;
+      }
     }
+  }
+
+  if (bestBoard) {
+    return {
+      level: safeLevel,
+      rows,
+      cols,
+      difficulty,
+      arrows: bestBoard,
+      initialCount: bestBoard.length,
+      coinReward,
+      xpReward,
+    };
   }
 
   // Deterministic always-solvable fallback

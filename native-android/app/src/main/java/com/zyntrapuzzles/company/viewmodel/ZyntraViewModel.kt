@@ -107,6 +107,7 @@ class ZyntraViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun onAppResumed() {
+        networkMonitor.refresh()
         if (_state.value.settings.musicEnabled) audio.startMusic()
     }
 
@@ -531,6 +532,9 @@ class ZyntraViewModel(app: Application) : AndroidViewModel(app) {
                 dailyGamesPlayed = s.dailyGamesPlayed + 1,
                 dailyLinesCleared = s.dailyLinesCleared + linesCleared,
                 dailySortLevelsWon = s.dailySortLevelsWon + sortWin,
+                currentArrowStage = if (gameId == GameId.ARROW_PUZZLE) maxOf(s.currentArrowStage, stage + 1) else s.currentArrowStage,
+                currentBlockStage = if (gameId == GameId.BLOCK) maxOf(s.currentBlockStage, stage + 1) else s.currentBlockStage,
+                currentWaterSortLevel = if (gameId == GameId.WATER_SORT) maxOf(s.currentWaterSortLevel, stage + 1).coerceAtMost(520) else s.currentWaterSortLevel,
                 bestScores = s.bestScores + (gameId to newBest),
                 stageProgress = s.stageProgress + (gameId to gameMap),
                 playedGames = s.playedGames + gameId,

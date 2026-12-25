@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, Lightbulb, Palette, Play, RotateCcw, Sparkles } from 'lucide-react';
+import { getCurrentLevelForGame } from '../../game/gameSelection';
 import { generateEndlessLevel } from '../../game/logic/endlessLevels';
+import { makeSeededRng, seededShuffle } from '../../game/logic/levelProgression';
 import { sfx } from '../../game/sound';
 import { useGameStore } from '../../game/store';
 import { AdBanner } from '../AdBanner';
@@ -51,11 +53,13 @@ function findHexCluster(grid: number[][], r0: number, c0: number): Array<[number
 
 export const HexaPuzzleGame: React.FC<GameShellProps> = ({ onExitHome, onOpenThemeShop }) => {
   const { state, recordGameFinish, requestRewardedAd, pushToast } = useGameStore();
-  const [stage, setStage] = useState(1);
+  const [stage, setStage] = useState<number>(() =>
+    getCurrentLevelForGame('hexa-puzzle', state.stageProgress, state.currentBlockStage)
+  );
   const spec = useMemo(() => generateEndlessLevel(stage), [stage]);
   const [grid, setGrid] = useState<number[][]>(() => makeHexBoard());
   const [score, setScore] = useState(0);
-  const [movesLeft, setMovesLeft] = useState(18);
+  const [movesLeft, setMovesLeft] = useState(() => 18 + Math.min(8, Math.floor(stage / 5)));
   const [status, setStatus] = useState<'playing' | 'won' | 'lost'>('playing');
 
   const target = 180 + stage * 65;
@@ -229,6 +233,10 @@ const PAD_COLORS = [
 
 export const PatternMasterGame: React.FC<GameShellProps> = ({ onExitHome, onOpenThemeShop }) => {
   const { state, recordGameFinish, requestRewardedAd } = useGameStore();
+  const [stage, setStage] = useState<number>(() =>
+    getCurrentLevelForGame('pattern-master', state.stageProgress, state.currentBlockStage)
+  );
+  const targetRounds = Math.min(8, 3 + Math.ceil(stage / 2));
   const [sequence, setSequence] = useState<number[]>([]);
   const [inputIdx, setInputIdx] = useState(0);
   const [activePad, setActivePad] = useState<number | null>(null);
@@ -257,11 +265,13 @@ export const PatternMasterGame: React.FC<GameShellProps> = ({ onExitHome, onOpen
     timersRef.current.push(end);
   };
 
-  const startRound = (nextRound = 1, baseSeq: number[] = []) => {
+  const startRound = (nextRound = 1, baseSeq: number[] = [], nextStage = stage) => {
+    const startLen = Math.min(5, 2 + Math.ceil(nextStage / 2));
     const seq =
       baseSeq.length === 0
-        ? [Math.floor(Math.random() * 4), Math.floor(Math.random() * 4), Math.floor(Math.random() * 4)]
+        ? Array.from({ length: startLen }, () => Math.floor(Math.random() * 4))
         : [...baseSeq, Math.floor(Math.random() * 4)];
+    setStage(nextStage);
     setRound(nextRound);
     setSequence(seq);
     setInputIdx(0);
@@ -282,21 +292,21 @@ export const PatternMasterGame: React.FC<GameShellProps> = ({ onExitHome, onOpen
     }
     const nextIdx = inputIdx + 1;
     if (nextIdx >= sequence.length) {
-      if (round >= 4) {
+      if (round >= targetRounds) {
         setStatus('won');
         sfx.victory();
         recordGameFinish({
           gameId: 'pattern-master',
-          stage: round,
-          score: round * 250,
+          stage,
+          score: stage * 200 + round * 220,
           stars: 3,
           outcome: 'victory',
-          coinsEarned: 110,
-          xpEarned: 120,
+          coinsEarned: 90 + stage * 15,
+          xpEarned: 100 + stage * 15,
           durationSec: 35,
         });
       } else {
-        window.setTimeout(() => startRound(round + 1, sequence), 500);
+        window.setTimeout(() => startRound(round + 1, sequence, stage), 500);
       }
     } else {
       setInputIdx(nextIdx);
@@ -310,8 +320,8 @@ export const PatternMasterGame: React.FC<GameShellProps> = ({ onExitHome, onOpen
           <ChevronLeft className="w-5 h-5" />
         </button>
         <div className="text-center">
-          <h1 className="font-display text-sm font-extrabold text-white">Pattern Master</h1>
-          <p className="text-[10px] text-cyan-300">Round {round} / 4 · Length {sequence.length}</p>
+          <h1 className="font-display text-sm font-extrabold text-white">Pattern Master · Lv.{stage}</h1>
+          <p className="text-[10px] text-cyan-300">Round {round} / {targetRounds} · Length {sequence.length}</p>
         </div>
         <button type="button" onClick={onOpenThemeShop} className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-cyan-300">
           <Palette className="w-4 h-4" />
@@ -369,15 +379,15 @@ export const PatternMasterGame: React.FC<GameShellProps> = ({ onExitHome, onOpen
 
       {status === 'won' && (
         <VictoryModal
-          title="Pattern Master Victory!"
-          score={round * 250}
-          bestScore={Math.max(state.bestScores['pattern-master'] ?? 0, round * 250)}
+          title={`Pattern Lv.${stage} Victory!`}
+          score={stage * 200 + round * 220}
+          bestScore={Math.max(state.bestScores['pattern-master'] ?? 0, stage * 200 + round * 220)}
           stars={3}
-          coinsEarned={110}
-          xpEarned={120}
+          coinsEarned={90 + stage * 15}
+          xpEarned={100 + stage * 15}
           onClaimNormal={() => {}}
           onClaimTriple={() => {}}
-          onNextStage={() => startRound(1)}
+          onNextStage={() => startRound(1, [], stage + 1)}
           onHome={onExitHome}
         />
       )}
@@ -410,7 +420,7 @@ export const PatternMasterGame: React.FC<GameShellProps> = ({ onExitHome, onOpen
   );
 };
 
-const TILE_ICONS = ['💎', '🔥', '⭐', '🍀', '👑', '⚡'];
+const TILE_ICONS = ['💎', '🔥', '⭐', '🍀', '👑', '⚡', '🌙', '🎯', '🏆', '🚀'];
 
 interface TilePiece {
   id: number;
@@ -418,27 +428,29 @@ interface TilePiece {
   removed: boolean;
 }
 
-function makeTileDeck(): TilePiece[] {
+function makeTileDeck(stage: number): TilePiece[] {
+  const kindCount = Math.min(TILE_ICONS.length, stage <= 2 ? 6 : stage <= 5 ? 8 : 10);
   const pool: number[] = [];
-  for (let kind = 0; kind < TILE_ICONS.length; kind++) {
+  for (let kind = 0; kind < kindCount; kind++) {
     for (let k = 0; k < 3; k++) pool.push(kind);
   }
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
-  return pool.map((kind, id) => ({ id, kind, removed: false }));
+  const shuffled = seededShuffle(pool, makeSeededRng(stage * 947 + 23));
+  return shuffled.map((kind, id) => ({ id, kind, removed: false }));
 }
 
 export const TileMatchGame: React.FC<GameShellProps> = ({ onExitHome, onOpenThemeShop }) => {
   const { state, recordGameFinish, requestRewardedAd } = useGameStore();
-  const [tiles, setTiles] = useState<TilePiece[]>(() => makeTileDeck());
+  const [stage, setStage] = useState<number>(() =>
+    getCurrentLevelForGame('tile-match', state.stageProgress, state.currentBlockStage)
+  );
+  const [tiles, setTiles] = useState<TilePiece[]>(() => makeTileDeck(stage));
   const [tray, setTray] = useState<TilePiece[]>([]);
   const [score, setScore] = useState(0);
   const [status, setStatus] = useState<'playing' | 'won' | 'lost'>('playing');
 
-  const reset = () => {
-    setTiles(makeTileDeck());
+  const reset = (nextStage = stage) => {
+    setStage(nextStage);
+    setTiles(makeTileDeck(nextStage));
     setTray([]);
     setScore(0);
     setStatus('playing');
@@ -465,12 +477,12 @@ export const TileMatchGame: React.FC<GameShellProps> = ({ onExitHome, onOpenThem
       sfx.victory();
       recordGameFinish({
         gameId: 'tile-match',
-        stage: 1,
+        stage,
         score: nextScore,
         stars: 3,
         outcome: 'victory',
-        coinsEarned: 95,
-        xpEarned: 105,
+        coinsEarned: 80 + stage * 15,
+        xpEarned: 95 + stage * 15,
         durationSec: 45,
       });
     } else if (nextTray.length >= 7) {
@@ -486,8 +498,8 @@ export const TileMatchGame: React.FC<GameShellProps> = ({ onExitHome, onOpenThem
           <ChevronLeft className="w-5 h-5" />
         </button>
         <div className="text-center">
-          <h1 className="font-display text-sm font-extrabold text-white">Tile Match</h1>
-          <p className="text-[10px] text-fuchsia-300">Match 3 identical gems · Score {score}</p>
+          <h1 className="font-display text-sm font-extrabold text-white">Tile Match · Lv.{stage}</h1>
+          <p className="text-[10px] text-fuchsia-300">{tiles.length} tiles · Score {score}</p>
         </div>
         <button type="button" onClick={onOpenThemeShop} className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-fuchsia-300">
           <Palette className="w-4 h-4" />
@@ -527,7 +539,7 @@ export const TileMatchGame: React.FC<GameShellProps> = ({ onExitHome, onOpenThem
       </main>
 
       <div className="px-4 pb-2 flex gap-2">
-        <button type="button" onClick={reset} className="flex-1 h-11 rounded-xl bg-white/10 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+        <button type="button" onClick={() => reset(stage)} className="flex-1 h-11 rounded-xl bg-white/10 text-white text-xs font-bold flex items-center justify-center gap-1.5">
           <RotateCcw className="w-4 h-4" /> Restart
         </button>
         <button
@@ -554,15 +566,15 @@ export const TileMatchGame: React.FC<GameShellProps> = ({ onExitHome, onOpenThem
 
       {status === 'won' && (
         <VictoryModal
-          title="All Tiles Matched!"
+          title={`Tile Match Lv.${stage} Clear!`}
           score={score}
           bestScore={Math.max(state.bestScores['tile-match'] ?? 0, score)}
           stars={3}
-          coinsEarned={95}
-          xpEarned={105}
+          coinsEarned={80 + stage * 15}
+          xpEarned={95 + stage * 15}
           onClaimNormal={() => {}}
           onClaimTriple={() => {}}
-          onNextStage={reset}
+          onNextStage={() => reset(stage + 1)}
           onHome={onExitHome}
         />
       )}
@@ -585,7 +597,7 @@ export const TileMatchGame: React.FC<GameShellProps> = ({ onExitHome, onOpenThem
             setTray(tray.slice(0, 4));
             setStatus('playing');
           }}
-          onRetry={reset}
+          onRetry={() => reset(stage)}
           onHome={onExitHome}
         />
       )}
@@ -595,15 +607,14 @@ export const TileMatchGame: React.FC<GameShellProps> = ({ onExitHome, onOpenThem
 
 export const NumberConnectGame: React.FC<GameShellProps> = ({ onExitHome, onOpenThemeShop }) => {
   const { state, recordGameFinish } = useGameStore();
-  const [size, setSize] = useState(4);
-  const [stage, setStage] = useState(1);
+  const [stage, setStage] = useState<number>(() =>
+    getCurrentLevelForGame('number-connect', state.stageProgress, state.currentBlockStage)
+  );
+  const [size, setSize] = useState<number>(() => (stage >= 3 ? 5 : 4));
   const [nums, setNums] = useState<number[]>(() => {
-    const arr = Array.from({ length: 16 }, (_, i) => i + 1);
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    return arr;
+    const s = stage >= 3 ? 5 : 4;
+    const arr = Array.from({ length: s * s }, (_, i) => i + 1);
+    return seededShuffle(arr, makeSeededRng(stage * 419 + 17));
   });
   const [nextNum, setNextNum] = useState(1);
   const [elapsed, setElapsed] = useState(0);

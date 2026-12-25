@@ -1,6 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronLeft, Palette, RotateCcw } from 'lucide-react';
-import { countRopeCrossings, PipeMask, Point2D, rotatePipeMask } from '../../game/logic/miniPuzzles';
+import { getCurrentLevelForGame } from '../../game/gameSelection';
+import {
+  generateMazeLevel,
+  generatePipeLevel,
+  generateRopeLevel,
+  generateUnblockLevel,
+  type UnblockPieceSpec,
+} from '../../game/logic/levelProgression';
+import { countRopeCrossings, Point2D, rotatePipeMask } from '../../game/logic/miniPuzzles';
 import { sfx } from '../../game/sound';
 import { useGameStore } from '../../game/store';
 import { AdBanner } from '../AdBanner';
@@ -12,25 +20,28 @@ interface CommonProps {
   onOpenThemeShop: () => void;
 }
 
-// 1. MAZE
-const MAZE_GRID = [
-  [0, 0, 1, 0, 0, 0, 0],
-  [1, 0, 1, 0, 1, 1, 0],
-  [0, 0, 0, 0, 1, 0, 0],
-  [0, 1, 1, 0, 1, 0, 1],
-  [0, 1, 0, 0, 0, 0, 0],
-  [0, 1, 0, 1, 1, 1, 0],
-  [0, 0, 0, 1, 0, 0, 0],
-];
-
+// 1. MAZE (Unique DFS maze per level, grows 7x7 -> 9x9 -> 11x11 -> 13x13)
 export const MazeGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop }) => {
   const { state, getSelectedTheme, recordGameFinish, addXp } = useGameStore();
   const theme = getSelectedTheme('maze');
+  const [stage, setStage] = useState<number>(() =>
+    getCurrentLevelForGame('maze', state.stageProgress, state.currentBlockStage)
+  );
+  const level = useMemo(() => generateMazeLevel(stage), [stage]);
+
   const [pos, setPos] = useState<[number, number]>([0, 0]);
   const [steps, setSteps] = useState(0);
   const [seconds, setSeconds] = useState(0);
   const [paused, setPaused] = useState(false);
   const [won, setWon] = useState(false);
+
+  const resetForStage = (nextStage: number) => {
+    setStage(nextStage);
+    setPos([0, 0]);
+    setSteps(0);
+    setSeconds(0);
+    setWon(false);
+  };
 
   useEffect(() => {
     if (paused || won) return;
@@ -38,27 +49,32 @@ export const MazeGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop })
     return () => window.clearInterval(id);
   }, [paused, won]);
 
+  const rewardCoins = 60 + stage * 12;
+  const rewardXp = 75 + stage * 12;
+
   const move = (dr: number, dc: number) => {
     if (won || paused) return;
     const nr = pos[0] + dr;
     const nc = pos[1] + dc;
-    if (nr < 0 || nr >= 7 || nc < 0 || nc >= 7 || MAZE_GRID[nr][nc] === 1) {
+    if (nr < 0 || nr >= level.size || nc < 0 || nc >= level.size || level.grid[nr][nc] === 1) {
       sfx.invalid();
       return;
     }
+    const nextSteps = steps + 1;
     setPos([nr, nc]);
-    setSteps((s) => s + 1);
+    setSteps(nextSteps);
     sfx.click(theme.soundProfile);
-    if (nr === 6 && nc === 6) {
-      const score = Math.max(200, 800 - steps * 10 - seconds * 3);
+    if (nr === level.goal[0] && nc === level.goal[1]) {
+      const score = Math.max(200, 900 + stage * 80 - nextSteps * 8 - seconds * 2);
+      const stars = nextSteps <= Math.round(level.parSteps * 1.4) ? 3 : 2;
       recordGameFinish({
         gameId: 'maze',
-        stage: 1,
+        stage,
         score,
-        stars: steps <= 18 ? 3 : 2,
+        stars,
         outcome: 'victory',
-        coinsEarned: 70,
-        xpEarned: 85,
+        coinsEarned: rewardCoins,
+        xpEarned: rewardXp,
         durationSec: seconds,
       });
       sfx.victory();
@@ -77,6 +93,8 @@ export const MazeGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop })
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  const finalScore = Math.max(200, 900 + stage * 80 - steps * 8 - seconds * 2);
+
   return (
     <div className="flex flex-col w-full h-full overflow-hidden" style={{ background: theme.backgroundCss }}>
       <header className="flex items-center justify-between px-3 pt-2.5 pb-1.5 shrink-0">
@@ -84,31 +102,46 @@ export const MazeGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop })
           <ChevronLeft className="w-5 h-5" />
         </button>
         <div className="text-center">
-          <p className="font-display text-base font-extrabold text-white">Maze</p>
-          <p className="font-mono text-xs text-emerald-200 tabular-nums">Steps {steps} · {seconds}s</p>
+          <p className="font-display text-base font-extrabold text-white">
+            Maze · Lv.{stage}
+          </p>
+          <p className="font-mono text-xs text-emerald-200 tabular-nums">
+            {level.difficulty} {level.size}×{level.size} · Steps {steps} · {seconds}s
+          </p>
         </div>
         <button type="button" onClick={onOpenThemeShop} aria-label="Maze Theme Shop" className="w-10 h-10 rounded-xl zyntra-surface flex items-center justify-center text-emerald-300">
           <Palette className="w-5 h-5" />
         </button>
       </header>
-      <main className="flex-1 flex flex-col items-center justify-center px-4 gap-5">
-        <div className="w-full max-w-[322px] aspect-square rounded-2xl p-2 grid grid-cols-7 grid-rows-7 gap-1 border-2" style={{ background: theme.boardBg, borderColor: theme.boardBorder }}>
-          {MAZE_GRID.map((row, r) =>
+      <main className="flex-1 flex flex-col items-center justify-center px-4 gap-4 min-h-0">
+        <div
+          data-testid="maze-board"
+          data-stage={stage}
+          data-size={level.size}
+          className="w-full max-w-[330px] aspect-square rounded-2xl p-1.5 grid gap-0.5 border-2"
+          style={{
+            background: theme.boardBg,
+            borderColor: theme.boardBorder,
+            gridTemplateColumns: `repeat(${level.size}, minmax(0, 1fr))`,
+            gridTemplateRows: `repeat(${level.size}, minmax(0, 1fr))`,
+          }}
+        >
+          {level.grid.map((row, r) =>
             row.map((cell, c) => {
               const isPlayer = pos[0] === r && pos[1] === c;
-              const isGoal = r === 6 && c === 6;
+              const isGoal = r === level.goal[0] && c === level.goal[1];
               return (
                 <div
                   key={`${r}-${c}`}
-                  className={`rounded-md flex items-center justify-center text-lg font-bold ${
-                    cell === 1 ? 'bg-slate-900/90 border border-white/10' : ''
+                  className={`rounded-sm flex items-center justify-center font-bold ${
+                    cell === 1 ? 'bg-slate-900/95 border border-white/10' : ''
                   }`}
                   style={{ background: cell === 1 ? undefined : theme.cellEmptyBg }}
                 >
                   {isPlayer ? (
-                    <span className="w-6 h-6 rounded-full bg-cyan-400 border-2 border-white shadow-[0_0_12px_#22d3ee]" />
+                    <span className="w-[68%] h-[68%] rounded-full bg-cyan-400 border-2 border-white shadow-[0_0_10px_#22d3ee]" />
                   ) : isGoal ? (
-                    <span className="text-amber-300">★</span>
+                    <span className="text-amber-300 text-sm leading-none">★</span>
                   ) : null}
                 </div>
               );
@@ -118,7 +151,7 @@ export const MazeGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop })
         <div className="grid grid-cols-3 gap-2 w-[198px]">
           <div />
           <button type="button" onClick={() => move(-1, 0)} aria-label="Move up" className="h-12 rounded-xl zyntra-surface flex items-center justify-center text-white"><ArrowUp className="w-5 h-5" /></button>
-          <button type="button" onClick={() => { setPos([0, 0]); setSteps(0); setSeconds(0); setWon(false); }} aria-label="Reset Maze" className="h-12 rounded-xl zyntra-surface flex items-center justify-center text-emerald-300"><RotateCcw className="w-4 h-4" /></button>
+          <button type="button" onClick={() => resetForStage(stage)} aria-label="Reset Maze" className="h-12 rounded-xl zyntra-surface flex items-center justify-center text-emerald-300"><RotateCcw className="w-4 h-4" /></button>
           <button type="button" onClick={() => move(0, -1)} aria-label="Move left" className="h-12 rounded-xl zyntra-surface flex items-center justify-center text-white"><ArrowLeft className="w-5 h-5" /></button>
           <button type="button" onClick={() => move(1, 0)} aria-label="Move down" className="h-12 rounded-xl zyntra-surface flex items-center justify-center text-white"><ArrowDown className="w-5 h-5" /></button>
           <button type="button" onClick={() => move(0, 1)} aria-label="Move right" className="h-12 rounded-xl zyntra-surface flex items-center justify-center text-white"><ArrowRight className="w-5 h-5" /></button>
@@ -128,15 +161,15 @@ export const MazeGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop })
       {paused && <ExitDialog mode="game" onCancel={() => setPaused(false)} onConfirm={onExitHome} />}
       {won && (
         <VictoryModal
-          title="Exit Reached!"
-          score={Math.max(200, 800 - steps * 10 - seconds * 3)}
-          bestScore={Math.max(state.bestScores.maze ?? 0, 200)}
-          stars={steps <= 18 ? 3 : 2}
-          coinsEarned={70}
-          xpEarned={85}
+          title={`Maze Lv.${stage} Cleared!`}
+          score={finalScore}
+          bestScore={Math.max(state.bestScores.maze ?? 0, finalScore)}
+          stars={steps <= Math.round(level.parSteps * 1.4) ? 3 : 2}
+          coinsEarned={rewardCoins}
+          xpEarned={rewardXp}
           onClaimNormal={() => {}}
-          onClaimTriple={() => addXp(85)}
-          onNextStage={() => { setPos([0, 0]); setSteps(0); setSeconds(0); setWon(false); }}
+          onClaimTriple={() => addXp(rewardXp)}
+          onNextStage={() => resetForStage(stage + 1)}
           onHome={onExitHome}
         />
       )}
@@ -144,33 +177,29 @@ export const MazeGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop })
   );
 };
 
-// 2. UNBLOCK PUZZLE
-interface UnblockPiece {
-  id: string;
-  r: number;
-  c: number;
-  len: number;
-  dir: 'h' | 'v';
-  isTarget?: boolean;
-}
-
-const INITIAL_UNBLOCK: UnblockPiece[] = [
-  { id: 't', r: 2, c: 0, len: 2, dir: 'h', isTarget: true },
-  { id: 'b1', r: 0, c: 2, len: 3, dir: 'v' },
-  { id: 'b2', r: 3, c: 2, len: 2, dir: 'v' },
-  { id: 'b3', r: 0, c: 4, len: 3, dir: 'v' },
-  { id: 'b4', r: 4, c: 3, len: 2, dir: 'h' },
-];
-
+// 2. UNBLOCK PUZZLE (Progressive 6x6 multi-stage presets + mirrored layouts)
 export const UnblockGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop }) => {
   const { state, getSelectedTheme, recordGameFinish, addXp } = useGameStore();
   const theme = getSelectedTheme('unblock');
-  const [pieces, setPieces] = useState<UnblockPiece[]>(() => INITIAL_UNBLOCK.map((p) => ({ ...p })));
+  const [stage, setStage] = useState<number>(() =>
+    getCurrentLevelForGame('unblock', state.stageProgress, state.currentBlockStage)
+  );
+  const level = useMemo(() => generateUnblockLevel(stage), [stage]);
+
+  const [pieces, setPieces] = useState<UnblockPieceSpec[]>(() =>
+    level.pieces.map((p) => ({ ...p }))
+  );
   const [moves, setMoves] = useState(0);
   const [paused, setPaused] = useState(false);
   const [won, setWon] = useState(false);
 
-  const occupancy = (list: UnblockPiece[], ignoreId: string) => {
+  useEffect(() => {
+    setPieces(level.pieces.map((p) => ({ ...p })));
+    setMoves(0);
+    setWon(false);
+  }, [level]);
+
+  const occupancy = (list: UnblockPieceSpec[], ignoreId: string) => {
     const set = new Set<string>();
     for (const p of list) {
       if (p.id === ignoreId) continue;
@@ -180,6 +209,9 @@ export const UnblockGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop
     }
     return set;
   };
+
+  const rewardCoins = 70 + stage * 12;
+  const rewardXp = 85 + stage * 12;
 
   const nudge = (id: string, delta: -1 | 1) => {
     if (won) return;
@@ -200,21 +232,23 @@ export const UnblockGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop
       }
     }
     const next = pieces.map((p) => (p.id === id ? { ...p, r: nr, c: nc } : p));
+    const nextMoves = moves + 1;
     setPieces(next);
-    setMoves((m) => m + 1);
+    setMoves(nextMoves);
     sfx.place(theme.soundProfile);
 
     const hero = next.find((p) => p.isTarget)!;
     if (hero.c + hero.len === 6) {
-      const score = Math.max(200, 850 - moves * 18);
+      const score = Math.max(200, 900 + stage * 60 - nextMoves * 16);
+      const stars = nextMoves <= level.parMoves + 3 ? 3 : 2;
       recordGameFinish({
         gameId: 'unblock',
-        stage: 1,
+        stage,
         score,
-        stars: moves <= 10 ? 3 : 2,
+        stars,
         outcome: 'victory',
-        coinsEarned: 80,
-        xpEarned: 90,
+        coinsEarned: rewardCoins,
+        xpEarned: rewardXp,
         durationSec: 30,
       });
       sfx.victory();
@@ -229,8 +263,10 @@ export const UnblockGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop
           <ChevronLeft className="w-5 h-5" />
         </button>
         <div className="text-center">
-          <p className="font-display text-base font-extrabold text-white">Unblock Puzzle</p>
-          <p className="font-mono text-xs text-orange-200 tabular-nums">Moves: {moves}</p>
+          <p className="font-display text-base font-extrabold text-white">Unblock · Lv.{stage}</p>
+          <p className="font-mono text-xs text-orange-200 tabular-nums">
+            {level.difficulty} · Moves {moves} (Par {level.parMoves})
+          </p>
         </div>
         <button type="button" onClick={onOpenThemeShop} aria-label="Unblock Theme Shop" className="w-10 h-10 rounded-xl zyntra-surface flex items-center justify-center text-orange-300">
           <Palette className="w-5 h-5" />
@@ -247,7 +283,7 @@ export const UnblockGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop
           {pieces.map((p) => (
             <div
               key={p.id}
-              className="absolute p-0.5 flex items-center justify-between gap-0.5"
+              className="absolute p-0.5 flex items-center justify-between gap-0.5 transition-all duration-100"
               style={{
                 left: `calc(${(p.c / 6) * 100}% + 6px)`,
                 top: `calc(${(p.r / 6) * 100}% + 6px)`,
@@ -285,7 +321,7 @@ export const UnblockGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop
         <button
           type="button"
           onClick={() => {
-            setPieces(INITIAL_UNBLOCK.map((p) => ({ ...p })));
+            setPieces(level.pieces.map((p) => ({ ...p })));
             setMoves(0);
             setWon(false);
           }}
@@ -298,15 +334,15 @@ export const UnblockGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop
       {paused && <ExitDialog mode="game" onCancel={() => setPaused(false)} onConfirm={onExitHome} />}
       {won && (
         <VictoryModal
-          title="Core Freed!"
-          score={Math.max(200, 850 - moves * 18)}
+          title={`Unblock Lv.${stage} Clear!`}
+          score={Math.max(200, 900 + stage * 60 - moves * 16)}
           bestScore={Math.max(state.bestScores.unblock ?? 0, 200)}
-          stars={moves <= 10 ? 3 : 2}
-          coinsEarned={80}
-          xpEarned={90}
+          stars={moves <= level.parMoves + 3 ? 3 : 2}
+          coinsEarned={rewardCoins}
+          xpEarned={rewardXp}
           onClaimNormal={() => {}}
-          onClaimTriple={() => addXp(90)}
-          onNextStage={() => { setPieces(INITIAL_UNBLOCK.map((p) => ({ ...p }))); setMoves(0); setWon(false); }}
+          onClaimTriple={() => addXp(rewardXp)}
+          onNextStage={() => setStage((s) => s + 1)}
           onHome={onExitHome}
         />
       )}
@@ -314,34 +350,31 @@ export const UnblockGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop
   );
 };
 
-// 3. ROPE PUZZLE (Swap vertices to eliminate crossings)
-const ROPE_NODES_START: Point2D[] = [
-  { x: 60, y: 60 },
-  { x: 240, y: 240 },
-  { x: 240, y: 60 },
-  { x: 60, y: 240 },
-  { x: 150, y: 40 },
-  { x: 150, y: 260 },
-];
-const ROPE_EDGES: Array<[number, number]> = [
-  [0, 1],
-  [2, 3],
-  [0, 4],
-  [4, 2],
-  [3, 5],
-  [5, 1],
-];
-
+// 3. ROPE PUZZLE (Planar graphs growing from 5 to 10 nodes per stage)
 export const RopeGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop }) => {
   const { state, getSelectedTheme, recordGameFinish, addXp } = useGameStore();
   const theme = getSelectedTheme('rope');
-  const [nodes, setNodes] = useState<Point2D[]>(() => ROPE_NODES_START.map((n) => ({ ...n })));
+  const [stage, setStage] = useState<number>(() =>
+    getCurrentLevelForGame('rope', state.stageProgress, state.currentBlockStage)
+  );
+  const level = useMemo(() => generateRopeLevel(stage), [stage]);
+
+  const [nodes, setNodes] = useState<Point2D[]>(() => level.nodes.map((n) => ({ ...n })));
   const [selected, setSelected] = useState<number | null>(null);
   const [swaps, setSwaps] = useState(0);
   const [paused, setPaused] = useState(false);
   const [won, setWon] = useState(false);
 
-  const crossings = countRopeCrossings(nodes, ROPE_EDGES);
+  useEffect(() => {
+    setNodes(level.nodes.map((n) => ({ ...n })));
+    setSelected(null);
+    setSwaps(0);
+    setWon(false);
+  }, [level]);
+
+  const crossings = countRopeCrossings(nodes, level.edges);
+  const rewardCoins = 80 + stage * 14;
+  const rewardXp = 95 + stage * 14;
 
   const handleNodeTap = (idx: number) => {
     if (won) return;
@@ -356,20 +389,22 @@ export const RopeGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop })
     }
     const next = nodes.map((n) => ({ ...n }));
     [next[selected], next[idx]] = [next[idx], next[selected]];
+    const nextSwaps = swaps + 1;
     setNodes(next);
     setSelected(null);
-    setSwaps((s) => s + 1);
+    setSwaps(nextSwaps);
     sfx.place(theme.soundProfile);
-    if (countRopeCrossings(next, ROPE_EDGES) === 0) {
-      const score = Math.max(250, 900 - swaps * 40);
+    if (countRopeCrossings(next, level.edges) === 0) {
+      const score = Math.max(250, 950 + stage * 80 - nextSwaps * 30);
+      const stars = nextSwaps <= level.nodes.length ? 3 : 2;
       recordGameFinish({
         gameId: 'rope',
-        stage: 1,
+        stage,
         score,
-        stars: swaps <= 3 ? 3 : 2,
+        stars,
         outcome: 'victory',
-        coinsEarned: 90,
-        xpEarned: 105,
+        coinsEarned: rewardCoins,
+        xpEarned: rewardXp,
         durationSec: 25,
       });
       sfx.victory();
@@ -384,8 +419,10 @@ export const RopeGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop })
           <ChevronLeft className="w-5 h-5" />
         </button>
         <div className="text-center">
-          <p className="font-display text-base font-extrabold text-white">Rope Puzzle</p>
-          <p className="font-mono text-xs text-purple-200 tabular-nums">Crossings: {crossings}</p>
+          <p className="font-display text-base font-extrabold text-white">Rope · Lv.{stage}</p>
+          <p className="font-mono text-xs text-purple-200 tabular-nums">
+            {level.difficulty} · {level.nodes.length} Pins · Crossings: {crossings}
+          </p>
         </div>
         <button type="button" onClick={onOpenThemeShop} aria-label="Rope Puzzle Theme Shop" className="w-10 h-10 rounded-xl zyntra-surface flex items-center justify-center text-purple-300">
           <Palette className="w-5 h-5" />
@@ -398,7 +435,7 @@ export const RopeGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop })
           className="w-full max-w-[320px] aspect-square rounded-2xl border-2"
           style={{ background: theme.boardBg, borderColor: theme.boardBorder }}
         >
-          {ROPE_EDGES.map(([a, b], i) => (
+          {level.edges.map(([a, b], i) => (
             <line
               key={i}
               x1={nodes[a].x}
@@ -415,7 +452,7 @@ export const RopeGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop })
               <circle
                 cx={pt.x}
                 cy={pt.y}
-                r={selected === i ? 20 : 16}
+                r={selected === i ? 19 : 15}
                 fill={selected === i ? '#facc15' : theme.primaryColor}
                 stroke="#ffffff"
                 strokeWidth="3"
@@ -428,7 +465,12 @@ export const RopeGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop })
         </svg>
         <button
           type="button"
-          onClick={() => { setNodes(ROPE_NODES_START.map((n) => ({ ...n }))); setSwaps(0); setWon(false); }}
+          onClick={() => {
+            setNodes(level.nodes.map((n) => ({ ...n })));
+            setSelected(null);
+            setSwaps(0);
+            setWon(false);
+          }}
           className="px-5 h-10 rounded-xl zyntra-surface text-xs font-bold text-white flex items-center gap-1.5"
         >
           <RotateCcw className="w-4 h-4" /> Reset Rope
@@ -438,15 +480,15 @@ export const RopeGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop })
       {paused && <ExitDialog mode="game" onCancel={() => setPaused(false)} onConfirm={onExitHome} />}
       {won && (
         <VictoryModal
-          title="Fully Untangled!"
-          score={Math.max(250, 900 - swaps * 40)}
+          title={`Rope Lv.${stage} Untangled!`}
+          score={Math.max(250, 950 + stage * 80 - swaps * 30)}
           bestScore={Math.max(state.bestScores.rope ?? 0, 250)}
-          stars={swaps <= 3 ? 3 : 2}
-          coinsEarned={90}
-          xpEarned={105}
+          stars={swaps <= level.nodes.length ? 3 : 2}
+          coinsEarned={rewardCoins}
+          xpEarned={rewardXp}
           onClaimNormal={() => {}}
-          onClaimTriple={() => addXp(105)}
-          onNextStage={() => { setNodes(ROPE_NODES_START.map((n) => ({ ...n }))); setSwaps(0); setWon(false); }}
+          onClaimTriple={() => addXp(rewardXp)}
+          onNextStage={() => setStage((s) => s + 1)}
           onHome={onExitHome}
         />
       )}
@@ -454,56 +496,55 @@ export const RopeGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop })
   );
 };
 
-// 4. PIPE CONNECT
-const PIPE_BASE: PipeMask[] = [
-  [false, true, false, false],
-  [false, true, false, true],
-  [false, false, true, true],
-  [true, false, true, false],
-  [false, true, true, false],
-  [false, true, false, true],
-  [true, false, false, true],
-  [true, false, true, false],
-  [true, true, false, false],
-  [false, true, false, true],
-  [false, false, true, true],
-  [true, false, false, false],
-];
-
-function makePipeGrid(): number[] {
-  return [1, 2, 1, 3, 2, 1, 2, 1, 3, 1, 2, 1];
-}
-
+// 4. PIPE CONNECT (Growing grid + unique masks & rotations per stage)
 export const PipeConnectGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop }) => {
   const { state, getSelectedTheme, recordGameFinish, addXp } = useGameStore();
   const theme = getSelectedTheme('pipe-connect');
-  const [rotations, setRotations] = useState<number[]>(() => makePipeGrid());
+  const [stage, setStage] = useState<number>(() =>
+    getCurrentLevelForGame('pipe-connect', state.stageProgress, state.currentBlockStage)
+  );
+  const level = useMemo(() => generatePipeLevel(stage), [stage]);
+
+  const [rotations, setRotations] = useState<number[]>(() => [...level.initialRotations]);
   const [moves, setMoves] = useState(0);
   const [paused, setPaused] = useState(false);
   const [won, setWon] = useState(false);
+
+  useEffect(() => {
+    setRotations([...level.initialRotations]);
+    setMoves(0);
+    setWon(false);
+  }, [level]);
+
+  const rewardCoins = 70 + stage * 12;
+  const rewardXp = 85 + stage * 12;
+
+  const isCellAligned = (idx: number, rot: number) => {
+    const base = level.baseMasks[idx];
+    const m = rotatePipeMask(base, rot);
+    return m[0] === base[0] && m[1] === base[1] && m[2] === base[2] && m[3] === base[3];
+  };
 
   const rotateCell = (idx: number) => {
     if (won) return;
     const next = [...rotations];
     next[idx] = (next[idx] + 1) % 4;
+    const nextMoves = moves + 1;
     setRotations(next);
-    setMoves((m) => m + 1);
+    setMoves(nextMoves);
     sfx.click(theme.soundProfile);
 
-    // Check solved (all pieces aligned back to base flow path)
-    if (next.every((r, i) => {
-      const m = rotatePipeMask(PIPE_BASE[i], r);
-      return m[0] === PIPE_BASE[i][0] && m[1] === PIPE_BASE[i][1] && m[2] === PIPE_BASE[i][2] && m[3] === PIPE_BASE[i][3];
-    })) {
-      const score = Math.max(200, 820 - moves * 12);
+    if (next.every((r, i) => isCellAligned(i, r))) {
+      const score = Math.max(200, 860 + stage * 70 - nextMoves * 10);
+      const stars = nextMoves <= level.parMoves + 6 ? 3 : 2;
       recordGameFinish({
         gameId: 'pipe-connect',
-        stage: 1,
+        stage,
         score,
-        stars: moves <= 22 ? 3 : 2,
+        stars,
         outcome: 'victory',
-        coinsEarned: 80,
-        xpEarned: 90,
+        coinsEarned: rewardCoins,
+        xpEarned: rewardXp,
         durationSec: 30,
       });
       sfx.victory();
@@ -518,39 +559,55 @@ export const PipeConnectGame: React.FC<CommonProps> = ({ onExitHome, onOpenTheme
           <ChevronLeft className="w-5 h-5" />
         </button>
         <div className="text-center">
-          <p className="font-display text-base font-extrabold text-white">Pipe Connect</p>
-          <p className="font-mono text-xs text-teal-200 tabular-nums">Rotations: {moves}</p>
+          <p className="font-display text-base font-extrabold text-white">Pipes · Lv.{stage}</p>
+          <p className="font-mono text-xs text-teal-200 tabular-nums">
+            {level.difficulty} {level.cols}×{level.rows} · Rotations: {moves}
+          </p>
         </div>
         <button type="button" onClick={onOpenThemeShop} aria-label="Pipe Connect Theme Shop" className="w-10 h-10 rounded-xl zyntra-surface flex items-center justify-center text-teal-300">
           <Palette className="w-5 h-5" />
         </button>
       </header>
       <main className="flex-1 flex flex-col items-center justify-center px-4 gap-5">
-        <p className="text-xs text-teal-100/80">Tap conduits to rotate and restore the full energy circuit.</p>
-        <div className="w-full max-w-[320px] rounded-2xl p-2 grid grid-cols-4 gap-2 border-2" style={{ background: theme.boardBg, borderColor: theme.boardBorder }}>
+        <p className="text-xs text-teal-100/80">Tap pipes until every glowing conduit snaps green into alignment.</p>
+        <div
+          className="w-full max-w-[332px] rounded-2xl p-2 grid gap-1.5 border-2"
+          style={{
+            background: theme.boardBg,
+            borderColor: theme.boardBorder,
+            gridTemplateColumns: `repeat(${level.cols}, minmax(0, 1fr))`,
+          }}
+        >
           {rotations.map((rot, idx) => {
-            const mask = rotatePipeMask(PIPE_BASE[idx], rot);
+            const mask = rotatePipeMask(level.baseMasks[idx], rot);
+            const aligned = isCellAligned(idx, rot);
             return (
               <button
                 key={idx}
                 type="button"
                 onClick={() => rotateCell(idx)}
                 aria-label={`Rotate pipe ${idx + 1}`}
-                className="relative aspect-square rounded-xl border border-white/15 flex items-center justify-center active:scale-95 transition"
-                style={{ background: theme.cellEmptyBg }}
+                className={`relative aspect-square rounded-xl border flex items-center justify-center active:scale-95 transition ${
+                  aligned ? 'border-emerald-300/80 ring-1 ring-emerald-400/50' : 'border-white/15'
+                }`}
+                style={{ background: aligned ? 'rgba(16,185,129,0.16)' : theme.cellEmptyBg }}
               >
-                <div className="w-4 h-4 rounded-full bg-teal-300 z-10" />
-                {mask[0] && <div className="absolute top-0 left-1/2 -translate-x-1/2 w-3 h-1/2 bg-teal-400" />}
-                {mask[1] && <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1/2 h-3 bg-teal-400" />}
-                {mask[2] && <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-3 h-1/2 bg-teal-400" />}
-                {mask[3] && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1/2 h-3 bg-teal-400" />}
+                <div className={`w-3.5 h-3.5 rounded-full z-10 ${aligned ? 'bg-emerald-300' : 'bg-teal-300'}`} />
+                {mask[0] && <div className={`absolute top-0 left-1/2 -translate-x-1/2 w-2.5 h-1/2 ${aligned ? 'bg-emerald-400' : 'bg-teal-400'}`} />}
+                {mask[1] && <div className={`absolute right-0 top-1/2 -translate-y-1/2 w-1/2 h-2.5 ${aligned ? 'bg-emerald-400' : 'bg-teal-400'}`} />}
+                {mask[2] && <div className={`absolute bottom-0 left-1/2 -translate-x-1/2 w-2.5 h-1/2 ${aligned ? 'bg-emerald-400' : 'bg-teal-400'}`} />}
+                {mask[3] && <div className={`absolute left-0 top-1/2 -translate-y-1/2 w-1/2 h-2.5 ${aligned ? 'bg-emerald-400' : 'bg-teal-400'}`} />}
               </button>
             );
           })}
         </div>
         <button
           type="button"
-          onClick={() => { setRotations(makePipeGrid()); setMoves(0); setWon(false); }}
+          onClick={() => {
+            setRotations([...level.initialRotations]);
+            setMoves(0);
+            setWon(false);
+          }}
           className="px-5 h-10 rounded-xl zyntra-surface text-xs font-bold text-white flex items-center gap-1.5"
         >
           <RotateCcw className="w-4 h-4" /> Scramble
@@ -560,15 +617,15 @@ export const PipeConnectGame: React.FC<CommonProps> = ({ onExitHome, onOpenTheme
       {paused && <ExitDialog mode="game" onCancel={() => setPaused(false)} onConfirm={onExitHome} />}
       {won && (
         <VictoryModal
-          title="Circuit Flowing!"
-          score={Math.max(200, 820 - moves * 12)}
+          title={`Circuit Lv.${stage} Clear!`}
+          score={Math.max(200, 860 + stage * 70 - moves * 10)}
           bestScore={Math.max(state.bestScores['pipe-connect'] ?? 0, 200)}
-          stars={moves <= 22 ? 3 : 2}
-          coinsEarned={80}
-          xpEarned={90}
+          stars={moves <= level.parMoves + 6 ? 3 : 2}
+          coinsEarned={rewardCoins}
+          xpEarned={rewardXp}
           onClaimNormal={() => {}}
-          onClaimTriple={() => addXp(90)}
-          onNextStage={() => { setRotations(makePipeGrid()); setMoves(0); setWon(false); }}
+          onClaimTriple={() => addXp(rewardXp)}
+          onNextStage={() => setStage((s) => s + 1)}
           onHome={onExitHome}
         />
       )}

@@ -1,5 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, Palette, RotateCcw } from 'lucide-react';
+import { getCurrentLevelForGame } from '../../game/gameSelection';
+import {
+  generateConnectDotsLevel,
+  generateMahjongLevel,
+  generateWordSearchLevel,
+} from '../../game/logic/levelProgression';
 import { extractWordFromLine } from '../../game/logic/miniPuzzles';
 import { sfx } from '../../game/sound';
 import { useGameStore } from '../../game/store';
@@ -12,26 +18,30 @@ interface CommonProps {
   onOpenThemeShop: () => void;
 }
 
-// 1. WORD SEARCH
-const WS_GRID: string[][] = [
-  ['Z', 'Y', 'N', 'T', 'R', 'A', 'K'],
-  ['G', 'O', 'L', 'D', 'M', 'P', 'R'],
-  ['E', 'S', 'T', 'A', 'R', 'X', 'U'],
-  ['M', 'A', 'G', 'I', 'C', 'Q', 'B'],
-  ['C', 'U', 'B', 'E', 'S', 'W', 'Y'],
-  ['L', 'I', 'N', 'E', 'D', 'V', 'N'],
-  ['P', 'U', 'Z', 'Z', 'L', 'E', 'S'],
-];
-const WS_WORDS = ['ZYNTRA', 'GOLD', 'STAR', 'MAGIC', 'CUBES', 'LINE', 'PUZZLES'];
-
+// 1. WORD SEARCH (8 themed word banks, growing grids, diagonals unlocked at Lv.3+)
 export const WordSearchGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop }) => {
   const { state, getSelectedTheme, recordGameFinish, addXp, pushToast } = useGameStore();
   const theme = getSelectedTheme('word-search');
+  const [stage, setStage] = useState<number>(() =>
+    getCurrentLevelForGame('word-search', state.stageProgress, state.currentBlockStage)
+  );
+  const level = useMemo(() => generateWordSearchLevel(stage), [stage]);
+
   const [start, setStart] = useState<[number, number] | null>(null);
   const [foundWords, setFoundWords] = useState<string[]>([]);
   const [foundCells, setFoundCells] = useState<Set<string>>(new Set());
   const [paused, setPaused] = useState(false);
   const [won, setWon] = useState(false);
+
+  useEffect(() => {
+    setStart(null);
+    setFoundWords([]);
+    setFoundCells(new Set());
+    setWon(false);
+  }, [level]);
+
+  const rewardCoins = 65 + stage * 12;
+  const rewardXp = 80 + stage * 12;
 
   const handleTap = (r: number, c: number) => {
     if (won) return;
@@ -40,14 +50,14 @@ export const WordSearchGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeS
       sfx.click();
       return;
     }
-    const res = extractWordFromLine(WS_GRID, start, [r, c]);
+    const res = extractWordFromLine(level.grid, start, [r, c]);
     setStart(null);
     if (!res) {
       sfx.invalid();
       return;
     }
     const rev = res.word.split('').reverse().join('');
-    const matched = WS_WORDS.find((w) => (w === res.word || w === rev) && !foundWords.includes(w));
+    const matched = level.words.find((w) => (w === res.word || w === rev) && !foundWords.includes(w));
     if (matched) {
       const nextWords = [...foundWords, matched];
       const nextCells = new Set(foundCells);
@@ -56,15 +66,16 @@ export const WordSearchGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeS
       setFoundCells(nextCells);
       sfx.clear(1, theme.soundProfile);
       pushToast('Word Found!', matched, 'info');
-      if (nextWords.length === WS_WORDS.length) {
+      if (nextWords.length === level.words.length) {
+        const score = 680 + stage * 80;
         recordGameFinish({
           gameId: 'word-search',
-          stage: 1,
-          score: 700,
+          stage,
+          score,
           stars: 3,
           outcome: 'victory',
-          coinsEarned: 75,
-          xpEarned: 80,
+          coinsEarned: rewardCoins,
+          xpEarned: rewardXp,
           durationSec: 40,
         });
         sfx.victory();
@@ -82,19 +93,31 @@ export const WordSearchGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeS
           <ChevronLeft className="w-5 h-5" />
         </button>
         <div className="text-center">
-          <p className="font-display text-base font-extrabold text-white">Word Search</p>
+          <p className="font-display text-base font-extrabold text-white">
+            Words · Lv.{stage}
+          </p>
           <p className="font-mono text-xs text-emerald-200 tabular-nums">
-            Found {foundWords.length}/{WS_WORDS.length}
+            {level.themeName} · {foundWords.length}/{level.words.length}
           </p>
         </div>
         <button type="button" onClick={onOpenThemeShop} aria-label="Word Search Theme Shop" className="w-10 h-10 rounded-xl zyntra-surface flex items-center justify-center text-emerald-300">
           <Palette className="w-5 h-5" />
         </button>
       </header>
-      <main className="flex-1 flex flex-col items-center justify-center px-4 gap-3.5">
-        <p className="text-xs text-emerald-100/80">Tap the first letter and last letter of each hidden word.</p>
-        <div className="w-full max-w-[336px] aspect-square rounded-2xl p-2 grid grid-cols-7 grid-rows-7 gap-1 border-2" style={{ background: theme.boardBg, borderColor: theme.boardBorder }}>
-          {WS_GRID.map((row, r) =>
+      <main className="flex-1 flex flex-col items-center justify-center px-4 gap-3">
+        <p className="text-xs text-emerald-100/80">
+          Tap the first and last letter ({level.difficulty} · {level.size}×{level.size}).
+        </p>
+        <div
+          className="w-full max-w-[338px] aspect-square rounded-2xl p-2 grid gap-1 border-2"
+          style={{
+            background: theme.boardBg,
+            borderColor: theme.boardBorder,
+            gridTemplateColumns: `repeat(${level.size}, minmax(0, 1fr))`,
+            gridTemplateRows: `repeat(${level.size}, minmax(0, 1fr))`,
+          }}
+        >
+          {level.grid.map((row, r) =>
             row.map((ch, c) => {
               const key = `${r},${c}`;
               const isStart = start?.[0] === r && start?.[1] === c;
@@ -104,7 +127,9 @@ export const WordSearchGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeS
                   key={key}
                   type="button"
                   onClick={() => handleTap(r, c)}
-                  className={`rounded-lg font-display font-bold text-base transition ${
+                  className={`rounded-md font-display font-bold transition ${
+                    level.size >= 9 ? 'text-xs' : 'text-sm'
+                  } ${
                     isStart
                       ? 'bg-amber-400 text-slate-950'
                       : isFound
@@ -120,7 +145,7 @@ export const WordSearchGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeS
           )}
         </div>
         <div className="flex flex-wrap justify-center gap-2 text-xs font-bold">
-          {WS_WORDS.map((w) => (
+          {level.words.map((w) => (
             <span
               key={w}
               className={foundWords.includes(w) ? 'line-through text-emerald-400' : 'text-violet-100'}
@@ -134,15 +159,15 @@ export const WordSearchGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeS
       {paused && <ExitDialog mode="game" onCancel={() => setPaused(false)} onConfirm={onExitHome} />}
       {won && (
         <VictoryModal
-          title="All Words Found!"
-          score={700}
-          bestScore={Math.max(state.bestScores['word-search'] ?? 0, 700)}
+          title={`Words Lv.${stage} Cleared!`}
+          score={680 + stage * 80}
+          bestScore={Math.max(state.bestScores['word-search'] ?? 0, 680 + stage * 80)}
           stars={3}
-          coinsEarned={75}
-          xpEarned={80}
+          coinsEarned={rewardCoins}
+          xpEarned={rewardXp}
           onClaimNormal={() => {}}
-          onClaimTriple={() => addXp(80)}
-          onNextStage={() => { setFoundWords([]); setFoundCells(new Set()); setStart(null); setWon(false); }}
+          onClaimTriple={() => addXp(rewardXp)}
+          onNextStage={() => setStage((s) => s + 1)}
           onHome={onExitHome}
         />
       )}
@@ -150,25 +175,33 @@ export const WordSearchGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeS
   );
 };
 
-// 2. CONNECT DOTS
-const DOT_ENDPOINTS: Array<{ color: string; pair: [[number, number], [number, number]] }> = [
-  { color: '#ef4444', pair: [[0, 0], [4, 0]] },
-  { color: '#38bdf8', pair: [[0, 2], [4, 2]] },
-  { color: '#10b981', pair: [[0, 4], [4, 4]] },
-  { color: '#f59e0b', pair: [[2, 1], [2, 3]] },
-];
-
+// 2. CONNECT DOTS (5×5 4 pairs -> 6×6 5 pairs -> 7×7 6 pairs)
 export const ConnectDotsGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop }) => {
   const { state, getSelectedTheme, recordGameFinish, addXp } = useGameStore();
   const theme = getSelectedTheme('connect-dots');
+  const [stage, setStage] = useState<number>(() =>
+    getCurrentLevelForGame('connect-dots', state.stageProgress, state.currentBlockStage)
+  );
+  const level = useMemo(() => generateConnectDotsLevel(stage), [stage]);
+
   const [selectedPair, setSelectedPair] = useState<number | null>(null);
   const [connected, setConnected] = useState<number[]>([]);
   const [paths, setPaths] = useState<Record<string, string>>({});
   const [paused, setPaused] = useState(false);
   const [won, setWon] = useState(false);
 
+  useEffect(() => {
+    setSelectedPair(null);
+    setConnected([]);
+    setPaths({});
+    setWon(false);
+  }, [level]);
+
+  const rewardCoins = 65 + stage * 12;
+  const rewardXp = 80 + stage * 12;
+
   const endpointAt = (r: number, c: number) =>
-    DOT_ENDPOINTS.findIndex((d) =>
+    level.endpoints.findIndex((d) =>
       d.pair.some(([pr, pc]) => pr === r && pc === c)
     );
 
@@ -186,15 +219,16 @@ export const ConnectDotsGame: React.FC<CommonProps> = ({ onExitHome, onOpenTheme
         setConnected(nextConnected);
         setSelectedPair(null);
         sfx.clear(1, theme.soundProfile);
-        if (nextConnected.length === DOT_ENDPOINTS.length) {
+        if (nextConnected.length === level.endpoints.length) {
+          const score = 620 + stage * 75;
           recordGameFinish({
             gameId: 'connect-dots',
-            stage: 1,
-            score: 650,
+            stage,
+            score,
             stars: 3,
             outcome: 'victory',
-            coinsEarned: 75,
-            xpEarned: 85,
+            coinsEarned: rewardCoins,
+            xpEarned: rewardXp,
             durationSec: 25,
           });
           sfx.victory();
@@ -208,7 +242,7 @@ export const ConnectDotsGame: React.FC<CommonProps> = ({ onExitHome, onOpenTheme
     if (selectedPair !== null) {
       setPaths((prev) => ({
         ...prev,
-        [`${r},${c}`]: DOT_ENDPOINTS[selectedPair].color,
+        [`${r},${c}`]: level.endpoints[selectedPair].color,
       }));
       sfx.click();
     }
@@ -221,9 +255,9 @@ export const ConnectDotsGame: React.FC<CommonProps> = ({ onExitHome, onOpenTheme
           <ChevronLeft className="w-5 h-5" />
         </button>
         <div className="text-center">
-          <p className="font-display text-base font-extrabold text-white">Connect Dots</p>
+          <p className="font-display text-base font-extrabold text-white">Dots · Lv.{stage}</p>
           <p className="font-mono text-xs text-sky-200 tabular-nums">
-            Pairs {connected.length}/{DOT_ENDPOINTS.length}
+            {level.difficulty} {level.size}×{level.size} · {connected.length}/{level.endpoints.length}
           </p>
         </div>
         <button type="button" onClick={onOpenThemeShop} aria-label="Connect Dots Theme Shop" className="w-10 h-10 rounded-xl zyntra-surface flex items-center justify-center text-sky-300">
@@ -231,11 +265,19 @@ export const ConnectDotsGame: React.FC<CommonProps> = ({ onExitHome, onOpenTheme
         </button>
       </header>
       <main className="flex-1 flex flex-col items-center justify-center px-4 gap-4">
-        <p className="text-xs text-sky-100/80">Tap a colored dot, draw its path, and tap the matching dot.</p>
-        <div className="w-full max-w-[320px] aspect-square rounded-2xl p-2 grid grid-cols-5 grid-rows-5 gap-1.5 border-2" style={{ background: theme.boardBg, borderColor: theme.boardBorder }}>
-          {Array.from({ length: 25 }).map((_, i) => {
-            const r = Math.floor(i / 5);
-            const c = i % 5;
+        <p className="text-xs text-sky-100/80">Tap a colored dot, trace its path, and tap the matching dot.</p>
+        <div
+          className="w-full max-w-[330px] aspect-square rounded-2xl p-2 grid gap-1 border-2"
+          style={{
+            background: theme.boardBg,
+            borderColor: theme.boardBorder,
+            gridTemplateColumns: `repeat(${level.size}, minmax(0, 1fr))`,
+            gridTemplateRows: `repeat(${level.size}, minmax(0, 1fr))`,
+          }}
+        >
+          {Array.from({ length: level.size * level.size }).map((_, i) => {
+            const r = Math.floor(i / level.size);
+            const c = i % level.size;
             const ep = endpointAt(r, c);
             const pathColor = paths[`${r},${c}`];
             return (
@@ -244,17 +286,17 @@ export const ConnectDotsGame: React.FC<CommonProps> = ({ onExitHome, onOpenTheme
                 type="button"
                 onClick={() => handleCell(r, c)}
                 aria-label={`Grid cell ${r + 1},${c + 1}`}
-                className="rounded-xl flex items-center justify-center"
+                className="rounded-lg flex items-center justify-center"
                 style={{
                   background: pathColor ? `${pathColor}55` : theme.cellEmptyBg,
                 }}
               >
                 {ep !== -1 && (
                   <span
-                    className={`w-8 h-8 rounded-full border-2 border-white zyntra-block-bevel ${
+                    className={`w-[72%] h-[72%] rounded-full border-2 border-white zyntra-block-bevel ${
                       selectedPair === ep ? 'scale-110 ring-2 ring-amber-300' : ''
-                    }`}
-                    style={{ background: DOT_ENDPOINTS[ep].color }}
+                    } ${connected.includes(ep) ? 'opacity-65' : ''}`}
+                    style={{ background: level.endpoints[ep].color }}
                   />
                 )}
               </button>
@@ -273,15 +315,15 @@ export const ConnectDotsGame: React.FC<CommonProps> = ({ onExitHome, onOpenTheme
       {paused && <ExitDialog mode="game" onCancel={() => setPaused(false)} onConfirm={onExitHome} />}
       {won && (
         <VictoryModal
-          title="All Pairs Linked!"
-          score={650}
-          bestScore={Math.max(state.bestScores['connect-dots'] ?? 0, 650)}
+          title={`Dots Lv.${stage} Linked!`}
+          score={620 + stage * 75}
+          bestScore={Math.max(state.bestScores['connect-dots'] ?? 0, 620 + stage * 75)}
           stars={3}
-          coinsEarned={75}
-          xpEarned={85}
+          coinsEarned={rewardCoins}
+          xpEarned={rewardXp}
           onClaimNormal={() => {}}
-          onClaimTriple={() => addXp(85)}
-          onNextStage={() => { setPaths({}); setConnected([]); setSelectedPair(null); setWon(false); }}
+          onClaimTriple={() => addXp(rewardXp)}
+          onNextStage={() => setStage((s) => s + 1)}
           onHome={onExitHome}
         />
       )}
@@ -289,25 +331,28 @@ export const ConnectDotsGame: React.FC<CommonProps> = ({ onExitHome, onOpenTheme
   );
 };
 
-// 3. MAHJONG SOLITAIRE
-const MAHJONG_GLYPHS = ['🀇', '🀈', '🀉', '🀐', '🀑', '🀙', '🀚', '🀀'];
-
-function makeMahjongBoard(): Array<{ id: number; glyph: string; removed: boolean }> {
-  const list = [...MAHJONG_GLYPHS, ...MAHJONG_GLYPHS];
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [list[i], list[j]] = [list[j], list[i]];
-  }
-  return list.map((glyph, id) => ({ id, glyph, removed: false }));
-}
-
+// 3. MAHJONG SOLITAIRE (Growing pairs 6 -> 8 -> 10 -> 12 per stage)
 export const MahjongGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop }) => {
   const { state, getSelectedTheme, recordGameFinish, addXp } = useGameStore();
   const theme = getSelectedTheme('mahjong');
-  const [tiles, setTiles] = useState(() => makeMahjongBoard());
+  const [stage, setStage] = useState<number>(() =>
+    getCurrentLevelForGame('mahjong', state.stageProgress, state.currentBlockStage)
+  );
+  const level = useMemo(() => generateMahjongLevel(stage), [stage]);
+
+  const [tiles, setTiles] = useState(() => level.tiles.map((t) => ({ ...t })));
   const [selected, setSelected] = useState<number | null>(null);
   const [paused, setPaused] = useState(false);
   const [won, setWon] = useState(false);
+
+  useEffect(() => {
+    setTiles(level.tiles.map((t) => ({ ...t })));
+    setSelected(null);
+    setWon(false);
+  }, [level]);
+
+  const rewardCoins = 80 + stage * 15;
+  const rewardXp = 95 + stage * 15;
 
   const handleTap = (idx: number) => {
     if (won || tiles[idx].removed) return;
@@ -326,14 +371,15 @@ export const MahjongGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop
       setSelected(null);
       sfx.clear(1, theme.soundProfile);
       if (next.every((t) => t.removed)) {
+        const score = 800 + stage * 90;
         recordGameFinish({
           gameId: 'mahjong',
-          stage: 1,
-          score: 880,
+          stage,
+          score,
           stars: 3,
           outcome: 'victory',
-          coinsEarned: 95,
-          xpEarned: 110,
+          coinsEarned: rewardCoins,
+          xpEarned: rewardXp,
           durationSec: 40,
         });
         sfx.victory();
@@ -352,18 +398,21 @@ export const MahjongGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop
           <ChevronLeft className="w-5 h-5" />
         </button>
         <div className="text-center">
-          <p className="font-display text-base font-extrabold text-white">Mahjong</p>
+          <p className="font-display text-base font-extrabold text-white">Mahjong · Lv.{stage}</p>
           <p className="font-mono text-xs text-amber-200 tabular-nums">
-            Tiles Left: {tiles.filter((t) => !t.removed).length}
+            {level.difficulty} · Left: {tiles.filter((t) => !t.removed).length}
           </p>
         </div>
         <button type="button" onClick={onOpenThemeShop} aria-label="Mahjong Theme Shop" className="w-10 h-10 rounded-xl zyntra-surface flex items-center justify-center text-amber-300">
           <Palette className="w-5 h-5" />
         </button>
       </header>
-      <main className="flex-1 flex flex-col items-center justify-center px-4 gap-5">
+      <main className="flex-1 flex flex-col items-center justify-center px-4 gap-4 min-h-0">
         <p className="text-xs text-emerald-100/80">Match identical imperial tiles to clear the sanctuary.</p>
-        <div className="w-full max-w-[330px] rounded-2xl p-3 grid grid-cols-4 gap-2.5 border-2" style={{ background: theme.boardBg, borderColor: theme.boardBorder }}>
+        <div
+          className="w-full max-w-[330px] rounded-2xl p-2.5 grid grid-cols-4 gap-2 border-2 overflow-y-auto"
+          style={{ background: theme.boardBg, borderColor: theme.boardBorder }}
+        >
           {tiles.map((tile, i) => (
             <button
               key={tile.id}
@@ -371,7 +420,7 @@ export const MahjongGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop
               disabled={tile.removed}
               onClick={() => handleTap(i)}
               aria-label={tile.removed ? 'Removed tile' : `Mahjong tile ${tile.glyph}`}
-              className={`h-16 rounded-xl text-3xl flex items-center justify-center border-2 transition ${
+              className={`${tiles.length > 16 ? 'h-12 text-2xl' : 'h-14 text-3xl'} rounded-xl flex items-center justify-center border-2 transition ${
                 tile.removed
                   ? 'opacity-0 pointer-events-none'
                   : selected === i
@@ -385,25 +434,25 @@ export const MahjongGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop
         </div>
         <button
           type="button"
-          onClick={() => { setTiles(makeMahjongBoard()); setSelected(null); setWon(false); }}
+          onClick={() => { setTiles(level.tiles.map((t) => ({ ...t }))); setSelected(null); setWon(false); }}
           className="px-5 h-10 rounded-xl zyntra-surface text-xs font-bold text-white flex items-center gap-1.5"
         >
-          <RotateCcw className="w-4 h-4" /> New Deal
+          <RotateCcw className="w-4 h-4" /> Reset Deal
         </button>
       </main>
       <AdBanner placement="Mahjong Screen" compact />
       {paused && <ExitDialog mode="game" onCancel={() => setPaused(false)} onConfirm={onExitHome} />}
       {won && (
         <VictoryModal
-          title="Imperial Victory!"
-          score={880}
-          bestScore={Math.max(state.bestScores.mahjong ?? 0, 880)}
+          title={`Mahjong Lv.${stage} Clear!`}
+          score={800 + stage * 90}
+          bestScore={Math.max(state.bestScores.mahjong ?? 0, 800 + stage * 90)}
           stars={3}
-          coinsEarned={95}
-          xpEarned={110}
+          coinsEarned={rewardCoins}
+          xpEarned={rewardXp}
           onClaimNormal={() => {}}
-          onClaimTriple={() => addXp(110)}
-          onNextStage={() => { setTiles(makeMahjongBoard()); setSelected(null); setWon(false); }}
+          onClaimTriple={() => addXp(rewardXp)}
+          onNextStage={() => setStage((s) => s + 1)}
           onHome={onExitHome}
         />
       )}

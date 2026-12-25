@@ -87,8 +87,17 @@ object ArrowPuzzleLogic {
             else -> 170 + safeLevel * 3
         }
 
-        // Try deterministic seeded generations until a rich solvable board meets count & dependency criteria
-        for (attempt in 0 until 24) {
+        // Try deterministic seeded generations and pick the deepest solvable board matching target difficulty
+        val maxFreeRatio = when (difficulty) {
+            "Easy" -> 0.58f
+            "Medium" -> 0.45f
+            "Hard" -> 0.35f
+            else -> 0.28f
+        }
+        var bestBoard: List<ArrowTile>? = null
+        var bestScore = -1
+
+        for (attempt in 0 until 28) {
             val rng = Random(safeLevel * 7919 + attempt * 104729 + 17)
             val grid = Array(rows) { BooleanArray(cols) }
             val placed = mutableListOf<ArrowTile>()
@@ -110,11 +119,9 @@ object ArrowPuzzleLogic {
                     if (grid[r][c]) continue
 
                     val dirs = ArrowDir.entries.shuffled(rng)
-                    // Prefer directions that point toward existing arrows (Wait: ray must be empty NOW,
-                    // so we bias slightly inward toward center/longer rays to create richer blockers later!)
                     val rankedDirs = dirs.sortedByDescending { d ->
                         if (isRayClear(grid, rows, cols, r, c, d)) {
-                            rayLengthToBorder(rows, cols, r, c, d) + rng.nextInt(3)
+                            rayLengthToBorder(rows, cols, r, c, d) * 2 + rng.nextInt(3)
                         } else {
                             -100
                         }
@@ -135,17 +142,29 @@ object ArrowPuzzleLogic {
             }
 
             if (placed.size >= 6 && isSolvable(placed, rows, cols)) {
-                return ArrowBoard(
-                    level = safeLevel,
-                    rows = rows,
-                    cols = cols,
-                    difficulty = difficulty,
-                    arrows = placed.toList(),
-                    initialCount = placed.size,
-                    coinReward = coins,
-                    xpReward = xp
-                )
+                val ready = countReadyArrows(placed, rows, cols)
+                val blockedCount = placed.size - ready
+                val freeRatio = ready.toFloat() / placed.size.toFloat()
+                val bonus = if (freeRatio <= maxFreeRatio) 100 else 0
+                val candidateScore = bonus + blockedCount * 5 + placed.size
+                if (candidateScore > bestScore) {
+                    bestScore = candidateScore
+                    bestBoard = placed.toList()
+                }
             }
+        }
+
+        if (bestBoard != null) {
+            return ArrowBoard(
+                level = safeLevel,
+                rows = rows,
+                cols = cols,
+                difficulty = difficulty,
+                arrows = bestBoard,
+                initialCount = bestBoard.size,
+                coinReward = coins,
+                xpReward = xp
+            )
         }
 
         // Ultra-safe deterministic fallback (always solvable)

@@ -134,15 +134,28 @@ private fun MemoryCardsScreen(stage: Int, onBack: () -> Unit, onClick: () -> Uni
 
 @Composable
 private fun WordSearchScreen(stage: Int, onBack: () -> Unit, onClick: () -> Unit, onClear: () -> Unit, onWin: (Int, Int, Int, Int) -> Unit) {
-    val words = listOf("ZYNTRA", "CROWN", "GEMS", "STAR")
-    val grid = remember {
+    val wordPacks = remember {
         listOf(
-            "ZYNTRAC".toList(),
-            "XACROWN".toList(),
-            "BQGEMSX".toList(),
-            "KLSTARM".toList(),
-            "PUZZLEQ".toList()
+            listOf("ZYNTRA", "CROWN", "GEMS", "STAR"),
+            listOf("GOLD", "LEVEL", "SCORE", "PLAY"),
+            listOf("MOON", "SOLAR", "NOVA", "ORBIT"),
+            listOf("RIVER", "CLOUD", "STONE", "LEAF"),
+            listOf("CORAL", "PEARL", "TIDE", "WAVE"),
+            listOf("LOGIC", "BRAIN", "SOLVE", "FOCUS")
         )
+    }
+    val words = remember(stage) { wordPacks[(stage - 1).coerceAtLeast(0) % wordPacks.size] }
+    val grid = remember(stage) {
+        val rng = Random(stage * 97 + 13)
+        val alpha = "ABCDEFGHJKLMNPRSTUVWXYZ"
+        words.map { w ->
+            val padNeeded = (7 - w.length).coerceAtLeast(0)
+            val before = if (padNeeded > 0) rng.nextInt(padNeeded + 1) else 0
+            val after = padNeeded - before
+            val prefix = buildString { repeat(before) { append(alpha[rng.nextInt(alpha.length)]) } }
+            val suffix = buildString { repeat(after) { append(alpha[rng.nextInt(alpha.length)]) } }
+            (prefix + w + suffix).toList()
+        }.shuffled(rng)
     }
     var found by remember(stage) { mutableStateOf<Set<String>>(emptySet()) }
     var buffer by remember(stage) { mutableStateOf("") }
@@ -189,41 +202,54 @@ private fun WordSearchScreen(stage: Int, onBack: () -> Unit, onClick: () -> Unit
 
 @Composable
 private fun ConnectDotsScreen(stage: Int, onBack: () -> Unit, onClick: () -> Unit, onWin: (Int, Int, Int, Int) -> Unit) {
-    val pairCount = 4
+    val pairCount = when {
+        stage <= 2 -> 4
+        stage <= 5 -> 5
+        else -> 6
+    }
     var matched by remember(stage) { mutableStateOf<Set<Int>>(emptySet()) }
     var active by remember(stage) { mutableStateOf<Int?>(null) }
-    val colors = listOf(Color(0xFF38BDF8), Color(0xFFF43F5E), Color(0xFF10B981), Color(0xFFFACC15))
-    val leftOrder = remember(stage) { (0 until pairCount).shuffled(Random(stage)) }
-    val rightOrder = remember(stage) { (0 until pairCount).shuffled(Random(stage + 5)) }
+    val colors = listOf(
+        Color(0xFF38BDF8),
+        Color(0xFFF43F5E),
+        Color(0xFF10B981),
+        Color(0xFFFACC15),
+        Color(0xFFA855F7),
+        Color(0xFFFB923C)
+    )
+    val leftOrder = remember(stage) { (0 until pairCount).shuffled(Random(stage * 31 + 7)) }
+    val rightOrder = remember(stage) { (0 until pairCount).shuffled(Random(stage * 47 + 19)) }
+    val dotSize = if (pairCount >= 6) 46.dp else if (pairCount == 5) 52.dp else 58.dp
+    val dotGap = if (pairCount >= 6) 14.dp else 20.dp
 
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF132952), Color(0xFF071124)))).padding(12.dp)) {
         GameChromeBar("Connect Dots · Lv $stage", "Linked: ${matched.size}/$pairCount", onBack) {
             matched = emptySet(); active = null
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(dotGap)) {
                 leftOrder.forEach { id ->
                     Box(
                         contentAlignment = Alignment.Center,
-                        modifier = Modifier.size(58.dp).clip(CircleShape).background(colors[id])
+                        modifier = Modifier.size(dotSize).clip(CircleShape).background(colors[id])
                             .border(3.dp, if (active == id) Color.White else if (id in matched) ZyntraColors.EmeraldLight else Color.Transparent, CircleShape)
                             .clickable { active = id; onClick() }
                     ) { Text("${id + 1}", color = Color(0xFF0F172A), fontWeight = FontWeight.Black, fontSize = 18.sp) }
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(dotGap)) {
                 rightOrder.forEach { id ->
                     Box(
                         contentAlignment = Alignment.Center,
-                        modifier = Modifier.size(58.dp).clip(CircleShape).background(colors[id])
+                        modifier = Modifier.size(dotSize).clip(CircleShape).background(colors[id])
                             .border(3.dp, if (id in matched) ZyntraColors.EmeraldLight else Color.Transparent, CircleShape)
                             .clickable {
                                 if (active == id) {
                                     matched = matched + id
                                     active = null
                                     onClick()
-                                    if (matched.size == pairCount) onWin(550, 3, 16, 65)
+                                    if (matched.size == pairCount) onWin(550 + stage * 45, 3, 16 + stage * 2, 65 + stage * 8)
                                 }
                             }
                     ) { Text("${id + 1}", color = Color(0xFF0F172A), fontWeight = FontWeight.Black, fontSize = 18.sp) }
@@ -235,15 +261,20 @@ private fun ConnectDotsScreen(stage: Int, onBack: () -> Unit, onClick: () -> Uni
 
 @Composable
 private fun UnblockPuzzleScreen(stage: Int, onBack: () -> Unit, onClick: () -> Unit, onWin: (Int, Int, Int, Int) -> Unit) {
+    val initB1 = if (stage % 2 == 0) 0 else 1
+    val initB2 = if (stage % 3 == 0) 1 else 0
+    val hasThirdBlocker = stage >= 3
+    val initB3 = if (stage % 2 == 0) 1 else 0
     var coreX by remember(stage) { mutableIntStateOf(0) }
-    var blockerY by remember(stage) { mutableIntStateOf(1) }
-    var blocker2Y by remember(stage) { mutableIntStateOf(0) }
+    var blockerY by remember(stage) { mutableIntStateOf(initB1) }
+    var blocker2Y by remember(stage) { mutableIntStateOf(initB2) }
+    var blocker3Y by remember(stage) { mutableIntStateOf(initB3) }
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF3D2112), Color(0xFF170B06)))).padding(12.dp)) {
         GameChromeBar("Unblock Puzzle · Lv $stage", "Slide gold core to Exit →", onBack) {
-            coreX = 0; blockerY = 1; blocker2Y = 0
+            coreX = 0; blockerY = initB1; blocker2Y = initB2; blocker3Y = initB3
         }
         Spacer(Modifier.height(14.dp))
-        Text("Tap vertical barriers to slide them out of Row 2, then advance the Gold Core!", color = ZyntraColors.Gold, fontSize = 11.sp)
+        Text("Tap vertical barriers to clear Row 2, then slide the Gold Core to Exit!", color = ZyntraColors.Gold, fontSize = 11.sp)
         Spacer(Modifier.height(14.dp))
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (r in 0 until 4) {
@@ -252,6 +283,7 @@ private fun UnblockPuzzleScreen(stage: Int, onBack: () -> Unit, onClick: () -> U
                         val isCore = r == 1 && (c == coreX || c == coreX + 1)
                         val isB1 = c == 2 && (r == blockerY || r == blockerY + 1)
                         val isB2 = c == 3 && (r == blocker2Y || r == blocker2Y + 1)
+                        val isB3 = hasThirdBlocker && c == 4 && (r == blocker3Y || r == blocker3Y + 1)
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(10.dp))
@@ -260,6 +292,7 @@ private fun UnblockPuzzleScreen(stage: Int, onBack: () -> Unit, onClick: () -> U
                                         isCore -> ZyntraColors.Gold
                                         isB1 -> Color(0xFFF97316)
                                         isB2 -> Color(0xFFFB7185)
+                                        isB3 -> Color(0xFFA855F7)
                                         r == 1 && c == 4 -> Color(0x3310B981)
                                         else -> Color(0xFF28160B)
                                     }
@@ -268,20 +301,22 @@ private fun UnblockPuzzleScreen(stage: Int, onBack: () -> Unit, onClick: () -> U
                                     when {
                                         isB1 -> { blockerY = if (blockerY == 0) 2 else 0; onClick() }
                                         isB2 -> { blocker2Y = if (blocker2Y == 0) 2 else 0; onClick() }
+                                        isB3 -> { blocker3Y = if (blocker3Y == 0) 2 else 0; onClick() }
                                         isCore -> {
                                             val nextC = coreX + 2
                                             val blocked = (nextC == 2 && (1 == blockerY || 1 == blockerY + 1)) ||
-                                                (nextC == 3 && (1 == blocker2Y || 1 == blocker2Y + 1))
+                                                (nextC == 3 && (1 == blocker2Y || 1 == blocker2Y + 1)) ||
+                                                (hasThirdBlocker && nextC == 4 && (1 == blocker3Y || 1 == blocker3Y + 1))
                                             if (!blocked) {
                                                 coreX = (coreX + 1).coerceAtMost(3)
                                                 onClick()
-                                                if (coreX == 3) onWin(650, 3, 18, 70)
+                                                if (coreX == 3) onWin(650 + stage * 50, 3, 18 + stage * 2, 70 + stage * 10)
                                             }
                                         }
                                     }
                                 }
                         ) {
-                            if (r == 1 && c == 4 && !isCore) Text("EXIT", color = ZyntraColors.EmeraldLight, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                            if (r == 1 && c == 4 && !isCore && !isB3) Text("EXIT", color = ZyntraColors.EmeraldLight, fontSize = 9.sp, fontWeight = FontWeight.Black)
                         }
                     }
                 }
@@ -292,19 +327,50 @@ private fun UnblockPuzzleScreen(stage: Int, onBack: () -> Unit, onClick: () -> U
 
 @Composable
 private fun RopeUntangleScreen(stage: Int, onBack: () -> Unit, onClick: () -> Unit, onWin: (Int, Int, Int, Int) -> Unit) {
-    val edges = listOf(0 to 2, 1 to 3, 0 to 1, 2 to 3)
-    var nodes by remember(stage) {
-        mutableStateOf(listOf(MiniGameLogic.Pt(0.2f, 0.25f), MiniGameLogic.Pt(0.8f, 0.25f), MiniGameLogic.Pt(0.8f, 0.75f), MiniGameLogic.Pt(0.2f, 0.75f)))
+    val nodeCount = (4 + (stage - 1) / 2).coerceIn(4, 7)
+    val edges = remember(stage) {
+        buildList {
+            for (i in 0 until nodeCount) add(i to (i + 1) % nodeCount)
+            if (nodeCount >= 5) add(0 to 2)
+            if (nodeCount >= 6) add(0 to 3)
+        }
     }
-    var swapped by remember(stage) { mutableStateOf(false) }
+    val initialNodes = remember(stage) {
+        val solved = List(nodeCount) { i ->
+            val angle = (2.0 * Math.PI * i) / nodeCount - Math.PI / 2.0
+            MiniGameLogic.Pt(
+                (0.5 + 0.36 * kotlin.math.cos(angle)).toFloat(),
+                (0.5 + 0.36 * kotlin.math.sin(angle)).toFloat()
+            )
+        }
+        val rng = Random(stage * 73 + 5)
+        var candidate = solved
+        for (attempt in 0 until 20) {
+            val shuffled = solved.shuffled(rng)
+            if (MiniGameLogic.countCrossings(shuffled, edges) >= 1) {
+                candidate = shuffled
+                break
+            }
+        }
+        if (MiniGameLogic.countCrossings(candidate, edges) == 0) {
+            val forced = solved.toMutableList()
+            val tmp = forced[1]; forced[1] = forced[2]; forced[2] = tmp
+            candidate = forced
+        }
+        candidate
+    }
+    var nodes by remember(stage) { mutableStateOf(initialNodes) }
+    var selected by remember(stage) { mutableStateOf<Int?>(null) }
     val crossings = MiniGameLogic.countCrossings(nodes, edges)
 
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF2E1848), Color(0xFF10081C)))).padding(12.dp)) {
-        GameChromeBar("Rope Puzzle · Lv $stage", "Crossings: $crossings", onBack) {
-            nodes = listOf(MiniGameLogic.Pt(0.2f, 0.25f), MiniGameLogic.Pt(0.8f, 0.25f), MiniGameLogic.Pt(0.8f, 0.75f), MiniGameLogic.Pt(0.2f, 0.75f)); swapped = false
+        GameChromeBar("Rope Puzzle · Lv $stage", "Pins: $nodeCount · Crossings: $crossings", onBack) {
+            nodes = initialNodes; selected = null
         }
+        Text("Tap two numbered pin buttons below to swap positions until 0 ropes cross.", color = ZyntraColors.Gold, fontSize = 11.sp)
+        Spacer(Modifier.height(8.dp))
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(18.dp)).background(Color(0xFF160B26)).border(2.dp, Color(0xFFC084FC), RoundedCornerShape(18.dp))) {
-            Canvas(modifier = Modifier.fillMaxSize().padding(18.dp)) {
+            Canvas(modifier = Modifier.fillMaxSize().padding(22.dp)) {
                 edges.forEach { (a, b) ->
                     drawLine(
                         color = if (crossings > 0) Color(0xFFF43F5E) else Color(0xFF4ADE80),
@@ -314,51 +380,83 @@ private fun RopeUntangleScreen(stage: Int, onBack: () -> Unit, onClick: () -> Un
                         cap = StrokeCap.Round
                     )
                 }
-                nodes.forEach { pt ->
-                    drawCircle(color = ZyntraColors.Gold, radius = 22f, center = Offset(pt.x * size.width, pt.y * size.height))
+                nodes.forEachIndexed { idx, pt ->
+                    val isSel = selected == idx
+                    drawCircle(
+                        color = if (isSel) ZyntraColors.Cyan else ZyntraColors.Gold,
+                        radius = if (isSel) 26f else 20f,
+                        center = Offset(pt.x * size.width, pt.y * size.height)
+                    )
                 }
             }
         }
-        Spacer(Modifier.height(14.dp))
-        GlossyButton("UNTANGLE NODES", onClick = {
-            if (!swapped) {
-                nodes = listOf(nodes[0], nodes[1], nodes[3], nodes[2])
-                swapped = true
-                onClick()
-                if (MiniGameLogic.countCrossings(nodes, edges) == 0) onWin(720, 3, 20, 80)
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            for (i in 0 until nodeCount) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.weight(1f).height(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (selected == i) ZyntraColors.Cyan else Color(0xFF3B1E66))
+                        .border(2.dp, if (selected == i) Color.White else ZyntraColors.Gold, RoundedCornerShape(12.dp))
+                        .clickable {
+                            val s = selected
+                            if (s == null) {
+                                selected = i; onClick()
+                            } else if (s == i) {
+                                selected = null
+                            } else {
+                                val next = nodes.toMutableList()
+                                val tmp = next[s]; next[s] = next[i]; next[i] = tmp
+                                nodes = next; selected = null; onClick()
+                                if (MiniGameLogic.countCrossings(next, edges) == 0) {
+                                    onWin(720 + stage * 60, 3, 20 + stage * 3, 80 + stage * 12)
+                                }
+                            }
+                        }
+                ) {
+                    Text("${i + 1}", color = if (selected == i) Color(0xFF082F49) else Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp)
+                }
             }
-        }, modifier = Modifier.fillMaxWidth())
+        }
     }
 }
 
 @Composable
 private fun PipeConnectScreen(stage: Int, onBack: () -> Unit, onClick: () -> Unit, onWin: (Int, Int, Int, Int) -> Unit) {
-    // 3x3 horizontal conduit target (all 0 deg)
-    var rots by remember(stage) { mutableStateOf(List(9) { (it + stage) % 2 + 1 }) }
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF10323A), Color(0xFF061519)))).padding(12.dp)) {
-        GameChromeBar("Pipe Connect · Lv $stage", "Align all conduits horizontal!", onBack) {
-            rots = List(9) { (it + stage) % 2 + 1 }
+    val size = if (stage <= 2) 3 else 4
+    val total = size * size
+    val initialRots = remember(stage) {
+        val rng = Random(stage * 61 + 17)
+        List(total) { idx ->
+            if (idx == 0) 1 else if (rng.nextInt(10) < (5 + stage).coerceAtMost(9)) rng.nextInt(1, 4) else 0
         }
-        Spacer(Modifier.height(16.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (r in 0 until 3) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    for (c in 0 until 3) {
-                        val idx = r * 3 + c
+    }
+    var rots by remember(stage) { mutableStateOf(initialRots) }
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF10323A), Color(0xFF061519)))).padding(12.dp)) {
+        GameChromeBar("Pipe Connect · Lv $stage", "${size}×${size} · Align all conduits horizontal!", onBack) {
+            rots = initialRots
+        }
+        Spacer(Modifier.height(14.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(if (size >= 4) 6.dp else 8.dp)) {
+            for (r in 0 until size) {
+                Row(horizontalArrangement = Arrangement.spacedBy(if (size >= 4) 6.dp else 8.dp), modifier = Modifier.fillMaxWidth()) {
+                    for (c in 0 until size) {
+                        val idx = r * size + c
                         val aligned = rots[idx] % 2 == 0
                         Box(
                             contentAlignment = Alignment.Center,
-                            modifier = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(14.dp))
+                            modifier = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(12.dp))
                                 .background(if (aligned) Color(0xFF0F766E) else Color(0xFF1E293B))
-                                .border(2.dp, if (aligned) ZyntraColors.Cyan else ZyntraColors.Border, RoundedCornerShape(14.dp))
+                                .border(2.dp, if (aligned) ZyntraColors.Cyan else ZyntraColors.Border, RoundedCornerShape(12.dp))
                                 .clickable {
                                     val next = rots.toMutableList()
                                     next[idx] = (next[idx] + 1) % 4
                                     rots = next
                                     onClick()
-                                    if (next.all { it % 2 == 0 }) onWin(640, 3, 16, 70)
+                                    if (next.all { it % 2 == 0 }) onWin(640 + stage * 55, 3, 16 + stage * 2, 70 + stage * 10)
                                 }
-                        ) { Text(if (aligned) "━━━" else "┃", color = Color.White, fontWeight = FontWeight.Black, fontSize = 26.sp) }
+                        ) { Text(if (aligned) "━━" else "┃", color = Color.White, fontWeight = FontWeight.Black, fontSize = if (size >= 4) 20.sp else 26.sp) }
                     }
                 }
             }
@@ -406,39 +504,69 @@ private fun JigsawSwapScreen(stage: Int, onBack: () -> Unit, onClick: () -> Unit
 
 @Composable
 private fun MazeRunnerScreen(stage: Int, onBack: () -> Unit, onClick: () -> Unit, onWin: (Int, Int, Int, Int) -> Unit) {
-    val walls = setOf(0 to 2, 1 to 1, 1 to 2, 2 to 3, 3 to 1)
+    val size = when {
+        stage <= 2 -> 5
+        stage <= 5 -> 6
+        else -> 7
+    }
+    val goal = (size - 1) to (size - 1)
+    val walls = remember(stage) {
+        val rng = Random(stage * 431 + 29)
+        // Carve a guaranteed winding path from (0,0) to (size-1, size-1)
+        val path = mutableSetOf(0 to 0)
+        var cr = 0
+        var cc = 0
+        while (cr < size - 1 || cc < size - 1) {
+            if (cr == size - 1) cc++
+            else if (cc == size - 1) cr++
+            else if (rng.nextBoolean()) cr++
+            else cc++
+            path.add(cr to cc)
+        }
+        val wallTarget = (size * size * 0.34).toInt()
+        val chosen = mutableSetOf<Pair<Int, Int>>()
+        var tries = 0
+        while (chosen.size < wallTarget && tries < 200) {
+            val r = rng.nextInt(size)
+            val c = rng.nextInt(size)
+            val cell = r to c
+            if (cell !in path && cell != goal) chosen.add(cell)
+            tries++
+        }
+        chosen.toSet()
+    }
     var pos by remember(stage) { mutableStateOf(0 to 0) }
     fun move(dr: Int, dc: Int) {
-        val nr = (pos.first + dr).coerceIn(0, 4)
-        val nc = (pos.second + dc).coerceIn(0, 4)
+        val nr = (pos.first + dr).coerceIn(0, size - 1)
+        val nc = (pos.second + dc).coerceIn(0, size - 1)
         if ((nr to nc) !in walls) {
             pos = nr to nc
             onClick()
-            if (pos == (4 to 4)) onWin(600, 3, 15, 65)
+            if (pos == goal) onWin(600 + stage * 55, 3, 15 + stage * 2, 65 + stage * 10)
         }
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0D362C), Color(0xFF061813)))).padding(12.dp)) {
-        GameChromeBar("Maze · Lv $stage", "Reach the glowing Exit!", onBack) { pos = 0 to 0 }
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
-            for (r in 0 until 5) {
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
-                    for (c in 0 until 5) {
+        GameChromeBar("Maze · Lv $stage", "Grid ${size}×${size} · Reach Exit!", onBack) { pos = 0 to 0 }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+            for (r in 0 until size) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                    for (c in 0 until size) {
                         val isWall = (r to c) in walls
                         val isPlayer = pos == (r to c)
-                        val isGoal = r == 4 && c == 4
+                        val isGoal = r == goal.first && c == goal.second
                         Box(
                             contentAlignment = Alignment.Center,
-                            modifier = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(10.dp))
+                            modifier = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(8.dp))
                                 .background(if (isWall) Color(0xFF0F172A) else if (isPlayer) ZyntraColors.Cyan else if (isGoal) ZyntraColors.Gold else Color(0xFF14532D))
                         ) {
-                            if (isPlayer) Text("●", color = Color(0xFF082F49), fontSize = 24.sp)
-                            else if (isGoal) Text("★", color = Color(0xFF1F1302), fontSize = 20.sp)
+                            if (isPlayer) Text("●", color = Color(0xFF082F49), fontSize = if (size >= 7) 18.sp else 24.sp)
+                            else if (isGoal) Text("★", color = Color(0xFF1F1302), fontSize = if (size >= 7) 16.sp else 20.sp)
                         }
                     }
                 }
             }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
         GlossyButton("UP", { move(-1, 0) }, modifier = Modifier.size(width = 110.dp, height = 42.dp))
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

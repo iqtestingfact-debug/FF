@@ -35,6 +35,8 @@ class AdManager(private val context: Context) {
     private var initialized = false
     private var initializing = false
     private var userConsentGranted = true
+    private var rewardedRetryCount = 0
+    private var interstitialRetryCount = 0
 
     fun updateConsent(granted: Boolean) {
         userConsentGranted = granted
@@ -63,6 +65,7 @@ class AdManager(private val context: Context) {
         _sdkStatus.value = "Initializing..."
         mainHandler.post {
             runCatching {
+                StartAppSDK.setTestAdsEnabled(false)
                 StartAppSDK.initParams(appContext, BuildConfig.STARTIO_APP_ID)
                     .setReturnAdsEnabled(false)
                     .setCallback {
@@ -71,6 +74,7 @@ class AdManager(private val context: Context) {
                             initialized = true
                             _sdkReady.value = true
                             _sdkStatus.value = "Active"
+                            StartAppSDK.setTestAdsEnabled(false)
                             _bannerReloadTick.value = _bannerReloadTick.value + 1
                             if (_online.value) {
                                 preloadRewarded()
@@ -110,6 +114,8 @@ class AdManager(private val context: Context) {
             _interstitialStatus.value = "No Internet"
             return
         }
+        rewardedRetryCount = 0
+        interstitialRetryCount = 0
         _bannerReloadTick.value = _bannerReloadTick.value + 1
         preloadRewarded()
         preloadInterstitial()
@@ -136,6 +142,7 @@ class AdManager(private val context: Context) {
                         mainHandler.post {
                             rewardedAdObj = ad
                             isLoadingRewarded = false
+                            rewardedRetryCount = 0
                             _rewardedStatus.value = "Ready"
                             _lastError.value = null
                         }
@@ -147,6 +154,11 @@ class AdManager(private val context: Context) {
                             isLoadingRewarded = false
                             _rewardedStatus.value = "No Fill"
                             _lastError.value = p0?.errorMessage ?: "No ad fill from Start.io."
+                            if (_online.value && initialized && rewardedRetryCount < 3) {
+                                rewardedRetryCount += 1
+                                val attempt = rewardedRetryCount
+                                mainHandler.postDelayed({ preloadRewarded() }, attempt * 10_000L)
+                            }
                         }
                     }
                 })
@@ -180,6 +192,7 @@ class AdManager(private val context: Context) {
                         mainHandler.post {
                             interstitialAdObj = ad
                             isLoadingInterstitial = false
+                            interstitialRetryCount = 0
                             _interstitialStatus.value = "Ready"
                         }
                     }
@@ -190,6 +203,11 @@ class AdManager(private val context: Context) {
                             isLoadingInterstitial = false
                             _interstitialStatus.value = "No Fill"
                             _lastError.value = p0?.errorMessage ?: "No interstitial ad fill."
+                            if (_online.value && initialized && interstitialRetryCount < 3) {
+                                interstitialRetryCount += 1
+                                val attempt = interstitialRetryCount
+                                mainHandler.postDelayed({ preloadInterstitial() }, attempt * 10_000L)
+                            }
                         }
                     }
                 })
@@ -336,7 +354,9 @@ class AdManager(private val context: Context) {
         return true
     }
 
-    fun clearCallbacks() {}
+    fun clearCallbacks() {
+        mainHandler.removeCallbacksAndMessages(null)
+    }
 
     companion object {
         private val _sdkReady = MutableStateFlow(false)

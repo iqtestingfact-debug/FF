@@ -60,14 +60,32 @@ object BlockPuzzleLogic {
     fun prefilledGridForStage(stage: Int): List<List<Int>> {
         val m = MutableList(BLOCK_BOARD_SIZE) { MutableList(BLOCK_BOARD_SIZE) { 0 } }
         if (stage >= 2) {
-            val count = (stage / 2 + 2).coerceAtMost(8)
-            for (i in 0 until count) {
-                val r = (i * 3 + stage) % 10
-                val c = (i * 4 + stage) % 10
-                m[r][c] = 1 + (i + stage) % 6
+            val rng = Random(stage * 3571 + 41)
+            val count = (stage + 2).coerceAtMost(22)
+            val maxRow = if (stage <= 4) 6 else 9
+            var placed = 0
+            var tries = 0
+            while (placed < count && tries < 120) {
+                val r = rng.nextInt(1, maxRow + 1)
+                val c = rng.nextInt(BLOCK_BOARD_SIZE)
+                if (m[r][c] == 0) {
+                    m[r][c] = 1 + (placed + stage) % 6
+                    placed++
+                }
+                tries++
             }
-            if (stage >= 4) {
-                for (c in 0 until 7) m[9][c] = 1 + c % 5
+            // Keep every row guaranteed to have at least 2 empty cells so stage starts playable
+            for (r in 0 until BLOCK_BOARD_SIZE) {
+                val filled = m[r].count { it != 0 }
+                if (filled > 7) {
+                    var cleared = 0
+                    for (c in 0 until BLOCK_BOARD_SIZE) {
+                        if (m[r][c] != 0 && cleared < filled - 7) {
+                            m[r][c] = 0
+                            cleared++
+                        }
+                    }
+                }
             }
         }
         return m.map { it.toList() }

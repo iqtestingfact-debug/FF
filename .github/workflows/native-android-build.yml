@@ -79,26 +79,77 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          LOG="$RUNNER_TEMP/gradle-build.log"
-          {
-            echo "### Exact Gradle Failure Details"
-            if [ -f "$LOG" ]; then
-              echo '```text'
-              grep -nE "^e: |FAILURE:|What went wrong:|> |Caused by:|Exception:|ERROR:|error:" "$LOG" | head -n 60 || true
-              echo '```'
-              echo "#### Last 40 log lines"
-              echo '```text'
-              tail -n 40 "$LOG" || true
-              echo '```'
-            else
-              echo "No Gradle log file found (failed before Gradle ran)."
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
-          if [ -f "$LOG" ]; then
-            grep -E "^e: |FAILURE:|> Execution failed|> Could not|> A failure occurred|Caused by:" "$LOG" | head -n 8 | while IFS= read -r line; do
-              echo "::error::${line}"
-            done
-          fi
+          python3 - <<'PY'
+          import os, re, pathlib
+
+          log_path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "gradle-build.log"
+          summary_path = pathlib.Path(os.environ["GITHUB_STEP_SUMMARY"])
+
+          def shorten(line: str) -> str:
+              line = re.sub(r"file:///home/runner/work/[^/]+/[^/]+/native-android/app/src/main/java/com/zyntrapuzzles/company/", "", line)
+              line = re.sub(r"file:///home/runner/work/[^/]+/[^/]+/native-android/", "", line)
+              line = re.sub(r"file:///home/runner/work/[^/]+/[^/]+/", "", line)
+              return line.strip()
+
+          out = ["### Exact Gradle Failure Details", ""]
+          annotations = []
+
+          if not log_path.exists():
+              out.append("No Gradle log file found (failed before Gradle ran).")
+          else:
+              lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
+              kt_errors = []
+              i = 0
+              while i < len(lines):
+                  raw = lines[i]
+                  if raw.startswith("e: "):
+                      block = [shorten(raw)]
+                      j = i + 1
+                      while j < len(lines) and (lines[j].startswith("  ") or lines[j].startswith("\t")) and not lines[j].lstrip().startswith("at "):
+                          block.append(shorten(lines[j]))
+                          j += 1
+                      kt_errors.append(block)
+                      i = j
+                      continue
+                  i += 1
+
+              if kt_errors:
+                  out.append(f"**Found {len(kt_errors)} Kotlin error(s):**")
+                  out.append("")
+                  for idx, block in enumerate(kt_errors, 1):
+                      joined = " | ".join(block)
+                      # Plain blockquote wraps cleanly on mobile screens (no clipping!)
+                      out.append(f"> **Error {idx}:** {joined}")
+                      out.append("")
+                      annotations.append(joined[:500])
+              else:
+                  key_lines = [
+                      shorten(l) for l in lines
+                      if re.search(r"FAILED|FAILURE:|What went wrong:|> Could not|> Execution failed|> A failure occurred|Caused by:|ERROR:", l)
+                  ][:20]
+                  if key_lines:
+                      for idx, kl in enumerate(key_lines, 1):
+                          out.append(f"> **{idx}.** {kl}")
+                          out.append("")
+                      annotations.extend(kl[:500] for kl in key_lines[:6])
+
+              failed_tasks = [l.strip() for l in lines if re.match(r"^> Task .+ FAILED$", l.strip())]
+              if failed_tasks:
+                  out.append("**Failed tasks:** " + ", ".join(f"`{t}`" for t in failed_tasks))
+                  out.append("")
+
+              out.append("#### Last 25 log lines")
+              out.append("```text")
+              out.extend(shorten(l) for l in lines[-25:])
+              out.append("```")
+
+          with summary_path.open("a", encoding="utf-8") as fp:
+              fp.write("\n".join(out) + "\n")
+
+          for msg in annotations[:8]:
+              safe = msg.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              print(f"::error::{safe}")
+          PY
 
       - name: Ensure Release APK is installable on Android phones
         if: steps.keystore.outputs.signed != 'true'

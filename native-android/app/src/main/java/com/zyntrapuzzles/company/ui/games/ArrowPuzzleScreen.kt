@@ -1,6 +1,5 @@
 package com.zyntrapuzzles.company.ui.games
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -556,71 +555,22 @@ fun ArrowPuzzleScreen(
                 }
 
                 // Game Over Overlay — strictly real rewarded ad for Respawn (no fake rewards!)
-                AnimatedVisibility(
+                ArrowGameOverOverlay(
                     visible = gameOver,
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Color(0xEB070B1A))
-                            .padding(20.dp)
-                    ) {
-                        Icon(
-                            Icons.Filled.FavoriteBorder,
-                            contentDescription = null,
-                            tint = ZyntraColors.Rose,
-                            modifier = Modifier.size(44.dp)
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text("OUT OF LIVES", color = ZyntraColors.Rose, fontWeight = FontWeight.Black, fontSize = 24.sp)
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            "Score: $score  ·  ${arrows.size} Arrows Left",
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
-                        )
-                        Spacer(Modifier.height(14.dp))
-                        if (!respawnUsed) {
-                            GlossyButton(
-                                text = "WATCH AD · RESPAWN (+1 LIFE)",
-                                onClick = {
-                                    onRequestAd("Arrow Puzzle – Respawn", "+1 Life Respawn") {
-                                        respawnUsed = true
-                                        lives = 1
-                                        gameOver = false
-                                        onRespawn()
-                                        onToast("Respawned!", "+1 Life restored — choose carefully!")
-                                    }
-                                },
-                                topColor = Color(0xFFFDE047),
-                                bottomColor = Color(0xFFD97706),
-                                textColor = Color(0xFF1F1302),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                "Real video ad must complete to restore +1 life.",
-                                color = ZyntraColors.TextMuted,
-                                fontSize = 9.sp,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(Modifier.height(10.dp))
+                    score = score,
+                    arrowsLeft = arrows.size,
+                    respawnUsed = respawnUsed,
+                    onRespawnAd = {
+                        onRequestAd("Arrow Puzzle – Respawn", "+1 Life Respawn") {
+                            respawnUsed = true
+                            lives = 1
+                            gameOver = false
+                            onRespawn()
+                            onToast("Respawned!", "+1 Life restored — choose carefully!")
                         }
-                        GlossyButton(
-                            text = "RESTART LEVEL",
-                            onClick = { restartLevel(stage) },
-                            topColor = Color(0xFF38BDF8),
-                            bottomColor = Color(0xFF1D4ED8),
-                            textColor = Color.White,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
+                    },
+                    onRestart = { restartLevel(stage) }
+                )
             }
 
             Spacer(Modifier.weight(1f))
@@ -776,4 +726,72 @@ private fun DrawScope.drawArrowTile(
         color = ink,
         style = Stroke(width = strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round)
     )
+}
+
+@Composable
+private fun ArrowGameOverOverlay(
+    visible: Boolean,
+    score: Int,
+    arrowsLeft: Int,
+    respawnUsed: Boolean,
+    onRespawnAd: () -> Unit,
+    onRestart: () -> Unit
+) {
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible,
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color(0xEB070B1A))
+                .padding(20.dp)
+        ) {
+            Icon(
+                Icons.Filled.FavoriteBorder,
+                contentDescription = null,
+                tint = ZyntraColors.Rose,
+                modifier = Modifier.size(44.dp)
+            )
+            Spacer(Modifier.height(6.dp))
+            Text("OUT OF LIVES", color = ZyntraColors.Rose, fontWeight = FontWeight.Black, fontSize = 24.sp)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Score: $score  ·  $arrowsLeft Arrows Left",
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp
+            )
+            Spacer(Modifier.height(14.dp))
+            if (!respawnUsed) {
+                GlossyButton(
+                    text = "WATCH AD · RESPAWN (+1 LIFE)",
+                    onClick = onRespawnAd,
+                    topColor = Color(0xFFFDE047),
+                    bottomColor = Color(0xFFD97706),
+                    textColor = Color(0xFF1F1302),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Real video ad must complete to restore +1 life.",
+                    color = ZyntraColors.TextMuted,
+                    fontSize = 9.sp,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(10.dp))
+            }
+            GlossyButton(
+                text = "RESTART LEVEL",
+                onClick = onRestart,
+                topColor = Color(0xFF38BDF8),
+                bottomColor = Color(0xFF1D4ED8),
+                textColor = Color.White,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
 }

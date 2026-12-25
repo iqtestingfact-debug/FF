@@ -1,6 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, Palette, RotateCcw } from 'lucide-react';
 import { GAME_ASSETS } from '../../game/assets';
+import { getCurrentLevelForGame } from '../../game/gameSelection';
+import {
+  getJigsawConfig,
+  getMatch3Config,
+  getMemoryConfig,
+  getNumberPuzzleConfig,
+  makeSeededRng,
+  seededShuffle,
+} from '../../game/logic/levelProgression';
 import { canSlideTile, findMatch3Cells, isSlidingSolved } from '../../game/logic/miniPuzzles';
 import { sfx } from '../../game/sound';
 import { useGameStore } from '../../game/store';
@@ -13,21 +22,26 @@ interface CommonProps {
   onOpenThemeShop: () => void;
 }
 
-// 1. NUMBER PUZZLE (15-Puzzle)
-function makeShuffledSliding(): number[] {
-  const arr = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0];
-  let empty = 15;
-  for (let i = 0; i < 65; i++) {
-    const r = Math.floor(empty / 4);
-    const c = empty % 4;
+// 1. NUMBER PUZZLE (3x3 Easy -> 4x4 Hard with seeded deeper shuffles per stage)
+function makeShuffledSliding(size: 3 | 4, shuffleSteps: number, seed: number): number[] {
+  const total = size * size;
+  const arr = Array.from({ length: total }, (_, i) => (i + 1) % total);
+  let empty = total - 1;
+  const rng = makeSeededRng(seed);
+  for (let i = 0; i < shuffleSteps; i++) {
+    const r = Math.floor(empty / size);
+    const c = empty % size;
     const neighbors: number[] = [];
-    if (r > 0) neighbors.push(empty - 4);
-    if (r < 3) neighbors.push(empty + 4);
+    if (r > 0) neighbors.push(empty - size);
+    if (r < size - 1) neighbors.push(empty + size);
     if (c > 0) neighbors.push(empty - 1);
-    if (c < 3) neighbors.push(empty + 1);
-    const pick = neighbors[Math.floor(Math.random() * neighbors.length)];
+    if (c < size - 1) neighbors.push(empty + 1);
+    const pick = neighbors[Math.floor(rng() * neighbors.length)];
     [arr[empty], arr[pick]] = [arr[pick], arr[empty]];
     empty = pick;
+  }
+  if (isSlidingSolved(arr)) {
+    [arr[total - 1], arr[total - 2]] = [arr[total - 2], arr[total - 1]];
   }
   return arr;
 }
@@ -35,11 +49,24 @@ function makeShuffledSliding(): number[] {
 export const NumberPuzzleGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop }) => {
   const { state, getSelectedTheme, recordGameFinish, addXp } = useGameStore();
   const theme = getSelectedTheme('number-puzzle');
-  const [tiles, setTiles] = useState<number[]>(() => makeShuffledSliding());
+  const [stage, setStage] = useState<number>(() =>
+    getCurrentLevelForGame('number-puzzle', state.stageProgress, state.currentBlockStage)
+  );
+  const cfg = useMemo(() => getNumberPuzzleConfig(stage), [stage]);
+  const [tiles, setTiles] = useState<number[]>(() =>
+    makeShuffledSliding(cfg.size, cfg.shuffleSteps, stage * 733 + 19)
+  );
   const [moves, setMoves] = useState(0);
   const [seconds, setSeconds] = useState(0);
   const [paused, setPaused] = useState(false);
   const [won, setWon] = useState(false);
+
+  useEffect(() => {
+    setTiles(makeShuffledSliding(cfg.size, cfg.shuffleSteps, stage * 733 + 19));
+    setMoves(0);
+    setSeconds(0);
+    setWon(false);
+  }, [cfg, stage]);
 
   useEffect(() => {
     if (paused || won) return;
@@ -47,24 +74,29 @@ export const NumberPuzzleGame: React.FC<CommonProps> = ({ onExitHome, onOpenThem
     return () => window.clearInterval(t);
   }, [paused, won]);
 
+  const rewardCoins = 55 + stage * 12;
+  const rewardXp = 70 + stage * 12;
+
   const slide = (idx: number) => {
-    if (won || !canSlideTile(tiles, idx, 4)) return;
+    if (won || !canSlideTile(tiles, idx, cfg.size)) return;
     const emptyIdx = tiles.indexOf(0);
     const next = [...tiles];
     [next[idx], next[emptyIdx]] = [next[emptyIdx], next[idx]];
+    const nextMoves = moves + 1;
     setTiles(next);
-    setMoves((m) => m + 1);
+    setMoves(nextMoves);
     sfx.place(theme.soundProfile);
     if (isSlidingSolved(next)) {
-      const score = Math.max(150, 900 - moves * 6 - seconds * 2);
+      const score = Math.max(150, 900 + stage * 60 - nextMoves * 5 - seconds * 2);
+      const stars = nextMoves <= cfg.shuffleSteps * 1.6 ? 3 : 2;
       recordGameFinish({
         gameId: 'number-puzzle',
-        stage: 1,
+        stage,
         score,
-        stars: moves <= 60 ? 3 : 2,
+        stars,
         outcome: 'victory',
-        coinsEarned: 65,
-        xpEarned: 75,
+        coinsEarned: rewardCoins,
+        xpEarned: rewardXp,
         durationSec: seconds,
       });
       sfx.victory();
@@ -79,8 +111,10 @@ export const NumberPuzzleGame: React.FC<CommonProps> = ({ onExitHome, onOpenThem
           <ChevronLeft className="w-5 h-5" />
         </button>
         <div className="text-center">
-          <p className="font-display text-base font-extrabold text-white">Number Puzzle</p>
-          <p className="font-mono text-xs text-indigo-200 tabular-nums">Moves {moves} · {seconds}s</p>
+          <p className="font-display text-base font-extrabold text-white">Numbers · Lv.{stage}</p>
+          <p className="font-mono text-xs text-indigo-200 tabular-nums">
+            {cfg.difficulty} {cfg.size}×{cfg.size} · Moves {moves} · {seconds}s
+          </p>
         </div>
         <button type="button" onClick={onOpenThemeShop} aria-label="Number Puzzle Theme Shop" className="w-10 h-10 rounded-xl zyntra-surface flex items-center justify-center text-indigo-300">
           <Palette className="w-5 h-5" />
@@ -88,7 +122,15 @@ export const NumberPuzzleGame: React.FC<CommonProps> = ({ onExitHome, onOpenThem
       </header>
 
       <main className="flex-1 flex flex-col items-center justify-center px-4 gap-5">
-        <div className="w-full max-w-[324px] aspect-square rounded-2xl p-2 grid grid-cols-4 grid-rows-4 gap-2 border-2" style={{ background: theme.boardBg, borderColor: theme.boardBorder }}>
+        <div
+          className="w-full max-w-[324px] aspect-square rounded-2xl p-2 grid gap-2 border-2"
+          style={{
+            background: theme.boardBg,
+            borderColor: theme.boardBorder,
+            gridTemplateColumns: `repeat(${cfg.size}, minmax(0, 1fr))`,
+            gridTemplateRows: `repeat(${cfg.size}, minmax(0, 1fr))`,
+          }}
+        >
           {tiles.map((v, i) => (
             <button
               key={i}
@@ -109,7 +151,7 @@ export const NumberPuzzleGame: React.FC<CommonProps> = ({ onExitHome, onOpenThem
         <button
           type="button"
           onClick={() => {
-            setTiles(makeShuffledSliding());
+            setTiles(makeShuffledSliding(cfg.size, cfg.shuffleSteps, stage * 733 + 19));
             setMoves(0);
             setSeconds(0);
             setWon(false);
@@ -123,20 +165,15 @@ export const NumberPuzzleGame: React.FC<CommonProps> = ({ onExitHome, onOpenThem
       {paused && <ExitDialog mode="game" onCancel={() => setPaused(false)} onConfirm={onExitHome} />}
       {won && (
         <VictoryModal
-          title="Order Restored!"
-          score={Math.max(150, 900 - moves * 6 - seconds * 2)}
+          title={`Numbers Lv.${stage} Clear!`}
+          score={Math.max(150, 900 + stage * 60 - moves * 5 - seconds * 2)}
           bestScore={Math.max(state.bestScores['number-puzzle'] ?? 0, 150)}
-          stars={moves <= 60 ? 3 : 2}
-          coinsEarned={65}
-          xpEarned={75}
+          stars={moves <= cfg.shuffleSteps * 1.6 ? 3 : 2}
+          coinsEarned={rewardCoins}
+          xpEarned={rewardXp}
           onClaimNormal={() => {}}
-          onClaimTriple={() => addXp(75)}
-          onNextStage={() => {
-            setTiles(makeShuffledSliding());
-            setMoves(0);
-            setSeconds(0);
-            setWon(false);
-          }}
+          onClaimTriple={() => addXp(rewardXp)}
+          onNextStage={() => setStage((s) => s + 1)}
           onHome={onExitHome}
         />
       )}
@@ -144,19 +181,18 @@ export const NumberPuzzleGame: React.FC<CommonProps> = ({ onExitHome, onOpenThem
   );
 };
 
-// 2. MATCH 3
+// 2. MATCH 3 (Scaling target score, gem colors 4 -> 5 -> 6, and moves per stage)
 const M3_SIZE = 6;
-const M3_TARGET = 320;
-const M3_GLYPHS = ['◆', '●', '▲', '★', '⬟'];
+const M3_GLYPHS = ['◆', '●', '▲', '★', '⬟', '♥'];
 
-function makeM3Grid(): number[][] {
+function makeM3Grid(colors: number, seed: number): number[][] {
+  const rng = makeSeededRng(seed);
   const g = Array.from({ length: M3_SIZE }, () =>
-    Array.from({ length: M3_SIZE }, () => Math.floor(Math.random() * 5))
+    Array.from({ length: M3_SIZE }, () => Math.floor(rng() * colors))
   );
-  // Clear accidental starter runs
   for (let pass = 0; pass < 3; pass++) {
     const matches = findMatch3Cells(g);
-    for (const [r, c] of matches) g[r][c] = Math.floor(Math.random() * 5);
+    for (const [r, c] of matches) g[r][c] = Math.floor(rng() * colors);
   }
   return g;
 }
@@ -164,12 +200,28 @@ function makeM3Grid(): number[][] {
 export const Match3Game: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop }) => {
   const { state, getSelectedTheme, recordGameFinish, addXp } = useGameStore();
   const theme = getSelectedTheme('match-3');
-  const [grid, setGrid] = useState<number[][]>(() => makeM3Grid());
+  const [stage, setStage] = useState<number>(() =>
+    getCurrentLevelForGame('match-3', state.stageProgress, state.currentBlockStage)
+  );
+  const cfg = useMemo(() => getMatch3Config(stage), [stage]);
+
+  const [grid, setGrid] = useState<number[][]>(() => makeM3Grid(cfg.colors, stage * 1301 + 7));
   const [selected, setSelected] = useState<[number, number] | null>(null);
   const [score, setScore] = useState(0);
-  const [movesLeft, setMovesLeft] = useState(18);
+  const [movesLeft, setMovesLeft] = useState(cfg.moves);
   const [paused, setPaused] = useState(false);
   const [won, setWon] = useState(false);
+
+  useEffect(() => {
+    setGrid(makeM3Grid(cfg.colors, stage * 1301 + 7));
+    setSelected(null);
+    setScore(0);
+    setMovesLeft(cfg.moves);
+    setWon(false);
+  }, [cfg, stage]);
+
+  const rewardCoins = 70 + stage * 14;
+  const rewardXp = 85 + stage * 14;
 
   const settle = (input: number[][], accScore: number) => {
     let cur = input.map((r) => [...r]);
@@ -183,7 +235,7 @@ export const Match3Game: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop 
         const kept: number[] = [];
         for (let r = M3_SIZE - 1; r >= 0; r--) if (cur[r][c] !== -1) kept.push(cur[r][c]);
         for (let r = M3_SIZE - 1; r >= 0; r--) {
-          cur[r][c] = kept[M3_SIZE - 1 - r] ?? Math.floor(Math.random() * 5);
+          cur[r][c] = kept[M3_SIZE - 1 - r] ?? Math.floor(Math.random() * cfg.colors);
         }
       }
     }
@@ -191,15 +243,15 @@ export const Match3Game: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop 
     setGrid(cur);
     setScore(nextScore);
     if (gained > 0) sfx.clear(gained >= 100 ? 2 : 1, theme.soundProfile);
-    if (nextScore >= M3_TARGET) {
+    if (nextScore >= cfg.target) {
       recordGameFinish({
         gameId: 'match-3',
-        stage: 1,
+        stage,
         score: nextScore,
-        stars: nextScore >= 460 ? 3 : 2,
+        stars: nextScore >= Math.round(cfg.target * 1.35) ? 3 : 2,
         outcome: 'victory',
-        coinsEarned: 85,
-        xpEarned: 95,
+        coinsEarned: rewardCoins,
+        xpEarned: rewardXp,
         durationSec: 40,
       });
       sfx.victory();
@@ -239,9 +291,9 @@ export const Match3Game: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop 
           <ChevronLeft className="w-5 h-5" />
         </button>
         <div className="text-center">
-          <p className="font-display text-base font-extrabold text-white">Match 3</p>
+          <p className="font-display text-base font-extrabold text-white">Match 3 · Lv.{stage}</p>
           <p className="font-mono text-xs text-rose-200 tabular-nums">
-            {score}/{M3_TARGET} · Moves {movesLeft}
+            {score}/{cfg.target} · Moves {movesLeft}
           </p>
         </div>
         <button type="button" onClick={onOpenThemeShop} aria-label="Match 3 Theme Shop" className="w-10 h-10 rounded-xl zyntra-surface flex items-center justify-center text-rose-300">
@@ -273,9 +325,9 @@ export const Match3Game: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop 
         <button
           type="button"
           onClick={() => {
-            setGrid(makeM3Grid());
+            setGrid(makeM3Grid(cfg.colors, stage * 1301 + 7 + movesLeft));
             setScore(0);
-            setMovesLeft(18);
+            setMovesLeft(cfg.moves);
             setWon(false);
           }}
           className="px-5 h-10 rounded-xl zyntra-surface text-xs font-bold text-white flex items-center gap-1.5"
@@ -287,20 +339,15 @@ export const Match3Game: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop 
       {paused && <ExitDialog mode="game" onCancel={() => setPaused(false)} onConfirm={onExitHome} />}
       {won && (
         <VictoryModal
-          title="Gem Cascade!"
+          title={`Match 3 Lv.${stage} Clear!`}
           score={score}
           bestScore={Math.max(state.bestScores['match-3'] ?? 0, score)}
-          stars={score >= 460 ? 3 : 2}
-          coinsEarned={85}
-          xpEarned={95}
+          stars={score >= Math.round(cfg.target * 1.35) ? 3 : 2}
+          coinsEarned={rewardCoins}
+          xpEarned={rewardXp}
           onClaimNormal={() => {}}
-          onClaimTriple={() => addXp(95)}
-          onNextStage={() => {
-            setGrid(makeM3Grid());
-            setScore(0);
-            setMovesLeft(18);
-            setWon(false);
-          }}
+          onClaimTriple={() => addXp(rewardXp)}
+          onNextStage={() => setStage((s) => s + 1)}
           onHome={onExitHome}
         />
       )}
@@ -308,27 +355,41 @@ export const Match3Game: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop 
   );
 };
 
-// 3. JIGSAW (3x3 Image Tile Swap)
-function shuffledNine(): number[] {
-  const arr = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  if (arr.every((v, i) => v === i)) [arr[0], arr[1]] = [arr[1], arr[0]];
-  return arr;
+// 3. JIGSAW (3x3 Easy -> 4x4 Hard image tile swap)
+function makeShuffledJigsaw(size: 3 | 4, seed: number): number[] {
+  const arr = Array.from({ length: size * size }, (_, i) => i);
+  const shuffled = seededShuffle(arr, makeSeededRng(seed));
+  if (shuffled.every((v, i) => v === i)) [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
+  return shuffled;
 }
 
 export const JigsawGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop }) => {
   const { state, getSelectedTheme, recordGameFinish, addXp } = useGameStore();
   const theme = getSelectedTheme('jigsaw');
-  const [imageIdx, setImageIdx] = useState(0);
+  const [stage, setStage] = useState<number>(() =>
+    getCurrentLevelForGame('jigsaw', state.stageProgress, state.currentBlockStage)
+  );
+  const cfg = useMemo(() => getJigsawConfig(stage), [stage]);
   const images = [GAME_ASSETS.avatarRoyal, GAME_ASSETS.treasureChest];
-  const [pieces, setPieces] = useState<number[]>(() => shuffledNine());
+  const imageIdx = (stage - 1) % images.length;
+
+  const [pieces, setPieces] = useState<number[]>(() =>
+    makeShuffledJigsaw(cfg.size, stage * 223 + 31)
+  );
   const [selected, setSelected] = useState<number | null>(null);
   const [swaps, setSwaps] = useState(0);
   const [paused, setPaused] = useState(false);
   const [won, setWon] = useState(false);
+
+  useEffect(() => {
+    setPieces(makeShuffledJigsaw(cfg.size, stage * 223 + 31));
+    setSelected(null);
+    setSwaps(0);
+    setWon(false);
+  }, [cfg, stage]);
+
+  const rewardCoins = 65 + stage * 12;
+  const rewardXp = 80 + stage * 12;
 
   const handleTap = (idx: number) => {
     if (won) return;
@@ -343,26 +404,29 @@ export const JigsawGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop 
     }
     const next = [...pieces];
     [next[selected], next[idx]] = [next[idx], next[selected]];
+    const nextSwaps = swaps + 1;
     setPieces(next);
     setSelected(null);
-    setSwaps((s) => s + 1);
+    setSwaps(nextSwaps);
     sfx.place(theme.soundProfile);
     if (next.every((v, i) => v === i)) {
-      const score = Math.max(200, 750 - swaps * 15);
+      const score = Math.max(200, 750 + stage * 70 - nextSwaps * 12);
       recordGameFinish({
         gameId: 'jigsaw',
-        stage: imageIdx + 1,
+        stage,
         score,
-        stars: swaps <= 12 ? 3 : 2,
+        stars: nextSwaps <= cfg.size * cfg.size + 4 ? 3 : 2,
         outcome: 'victory',
-        coinsEarned: 75,
-        xpEarned: 80,
+        coinsEarned: rewardCoins,
+        xpEarned: rewardXp,
         durationSec: 30,
       });
       sfx.victory();
       setWon(true);
     }
   };
+
+  const stepPct = 100 / (cfg.size - 1);
 
   return (
     <div className="flex flex-col w-full h-full overflow-hidden" style={{ background: theme.backgroundCss }}>
@@ -371,8 +435,10 @@ export const JigsawGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop 
           <ChevronLeft className="w-5 h-5" />
         </button>
         <div className="text-center">
-          <p className="font-display text-base font-extrabold text-white">Jigsaw</p>
-          <p className="font-mono text-xs text-amber-200 tabular-nums">Swaps: {swaps}</p>
+          <p className="font-display text-base font-extrabold text-white">Jigsaw · Lv.{stage}</p>
+          <p className="font-mono text-xs text-amber-200 tabular-nums">
+            {cfg.difficulty} {cfg.size}×{cfg.size} · Swaps: {swaps}
+          </p>
         </div>
         <button type="button" onClick={onOpenThemeShop} aria-label="Jigsaw Theme Shop" className="w-10 h-10 rounded-xl zyntra-surface flex items-center justify-center text-amber-300">
           <Palette className="w-5 h-5" />
@@ -381,10 +447,18 @@ export const JigsawGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop 
 
       <main className="flex-1 flex flex-col items-center justify-center px-4 gap-4">
         <p className="text-xs text-violet-200/80">Tap two tiles to swap and restore the royal crest.</p>
-        <div className="w-full max-w-[324px] aspect-square rounded-2xl p-1.5 grid grid-cols-3 grid-rows-3 gap-1 border-2" style={{ background: theme.boardBg, borderColor: theme.boardBorder }}>
+        <div
+          className="w-full max-w-[324px] aspect-square rounded-2xl p-1.5 grid gap-1 border-2"
+          style={{
+            background: theme.boardBg,
+            borderColor: theme.boardBorder,
+            gridTemplateColumns: `repeat(${cfg.size}, minmax(0, 1fr))`,
+            gridTemplateRows: `repeat(${cfg.size}, minmax(0, 1fr))`,
+          }}
+        >
           {pieces.map((pieceVal, idx) => {
-            const origRow = Math.floor(pieceVal / 3);
-            const origCol = pieceVal % 3;
+            const origRow = Math.floor(pieceVal / cfg.size);
+            const origCol = pieceVal % cfg.size;
             const isSel = selected === idx;
             return (
               <button
@@ -397,8 +471,8 @@ export const JigsawGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop 
                 }`}
                 style={{
                   backgroundImage: `url(${images[imageIdx]})`,
-                  backgroundSize: '300% 300%',
-                  backgroundPosition: `${origCol * 50}% ${origRow * 50}%`,
+                  backgroundSize: `${cfg.size * 100}% ${cfg.size * 100}%`,
+                  backgroundPosition: `${origCol * stepPct}% ${origRow * stepPct}%`,
                 }}
               />
             );
@@ -407,7 +481,7 @@ export const JigsawGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop 
         <button
           type="button"
           onClick={() => {
-            setPieces(shuffledNine());
+            setPieces(makeShuffledJigsaw(cfg.size, stage * 223 + 31 + swaps));
             setSwaps(0);
             setWon(false);
           }}
@@ -420,20 +494,15 @@ export const JigsawGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop 
       {paused && <ExitDialog mode="game" onCancel={() => setPaused(false)} onConfirm={onExitHome} />}
       {won && (
         <VictoryModal
-          title="Mosaic Complete!"
-          score={Math.max(200, 750 - swaps * 15)}
+          title={`Jigsaw Lv.${stage} Clear!`}
+          score={Math.max(200, 750 + stage * 70 - swaps * 12)}
           bestScore={Math.max(state.bestScores.jigsaw ?? 0, 200)}
-          stars={swaps <= 12 ? 3 : 2}
-          coinsEarned={75}
-          xpEarned={80}
+          stars={swaps <= cfg.size * cfg.size + 4 ? 3 : 2}
+          coinsEarned={rewardCoins}
+          xpEarned={rewardXp}
           onClaimNormal={() => {}}
-          onClaimTriple={() => addXp(80)}
-          onNextStage={() => {
-            setImageIdx((i) => (i + 1) % images.length);
-            setPieces(shuffledNine());
-            setSwaps(0);
-            setWon(false);
-          }}
+          onClaimTriple={() => addXp(rewardXp)}
+          onNextStage={() => setStage((s) => s + 1)}
           onHome={onExitHome}
         />
       )}
@@ -441,27 +510,41 @@ export const JigsawGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop 
   );
 };
 
-// 4. MEMORY CARDS
-const SYMBOLS = ['👑', '💎', '🔥', '⚡', '🌙', '🍀', '🛡️', '🎯'];
+// 4. MEMORY CARDS (6 pairs -> 8 pairs -> 10 pairs -> 12 pairs)
+const ALL_SYMBOLS = ['👑', '💎', '🔥', '⚡', '🌙', '🍀', '🛡️', '🎯', '🌟', '🚀', '🎵', '🏆'];
 
-function buildDeck(): Array<{ id: number; sym: string; matched: boolean }> {
-  const doubled = [...SYMBOLS, ...SYMBOLS];
-  for (let i = doubled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [doubled[i], doubled[j]] = [doubled[j], doubled[i]];
-  }
+function buildMemoryDeck(pairs: number, seed: number): Array<{ id: number; sym: string; matched: boolean }> {
+  const rng = makeSeededRng(seed);
+  const chosen = seededShuffle(ALL_SYMBOLS, rng).slice(0, pairs);
+  const doubled = seededShuffle([...chosen, ...chosen], rng);
   return doubled.map((sym, id) => ({ id, sym, matched: false }));
 }
 
 export const MemoryCardsGame: React.FC<CommonProps> = ({ onExitHome, onOpenThemeShop }) => {
   const { state, getSelectedTheme, recordGameFinish, addXp } = useGameStore();
   const theme = getSelectedTheme('memory');
-  const [deck, setDeck] = useState(() => buildDeck());
+  const [stage, setStage] = useState<number>(() =>
+    getCurrentLevelForGame('memory', state.stageProgress, state.currentBlockStage)
+  );
+  const cfg = useMemo(() => getMemoryConfig(stage), [stage]);
+
+  const [deck, setDeck] = useState(() => buildMemoryDeck(cfg.pairs, stage * 617 + 13));
   const [flipped, setFlipped] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
   const [locked, setLocked] = useState(false);
   const [paused, setPaused] = useState(false);
   const [won, setWon] = useState(false);
+
+  useEffect(() => {
+    setDeck(buildMemoryDeck(cfg.pairs, stage * 617 + 13));
+    setFlipped([]);
+    setMoves(0);
+    setLocked(false);
+    setWon(false);
+  }, [cfg, stage]);
+
+  const rewardCoins = 55 + stage * 12;
+  const rewardXp = 65 + stage * 12;
 
   const handleFlip = (idx: number) => {
     if (locked || won || deck[idx].matched || flipped.includes(idx)) return;
@@ -470,7 +553,8 @@ export const MemoryCardsGame: React.FC<CommonProps> = ({ onExitHome, onOpenTheme
     setFlipped(nextFlipped);
 
     if (nextFlipped.length === 2) {
-      setMoves((m) => m + 1);
+      const nextMoves = moves + 1;
+      setMoves(nextMoves);
       setLocked(true);
       const [a, b] = nextFlipped;
       if (deck[a].sym === deck[b].sym) {
@@ -480,15 +564,15 @@ export const MemoryCardsGame: React.FC<CommonProps> = ({ onExitHome, onOpenTheme
         setLocked(false);
         sfx.clear(1, theme.soundProfile);
         if (nextDeck.every((c) => c.matched)) {
-          const score = Math.max(180, 900 - moves * 20);
+          const score = Math.max(180, 900 + stage * 60 - nextMoves * 16);
           recordGameFinish({
             gameId: 'memory',
-            stage: 1,
+            stage,
             score,
-            stars: moves <= 14 ? 3 : 2,
+            stars: nextMoves <= cfg.pairs + 6 ? 3 : 2,
             outcome: 'victory',
-            coinsEarned: 65,
-            xpEarned: 70,
+            coinsEarned: rewardCoins,
+            xpEarned: rewardXp,
             durationSec: 35,
           });
           sfx.victory();
@@ -510,16 +594,18 @@ export const MemoryCardsGame: React.FC<CommonProps> = ({ onExitHome, onOpenTheme
           <ChevronLeft className="w-5 h-5" />
         </button>
         <div className="text-center">
-          <p className="font-display text-base font-extrabold text-white">Memory Cards</p>
-          <p className="font-mono text-xs text-pink-200 tabular-nums">Moves: {moves}</p>
+          <p className="font-display text-base font-extrabold text-white">Memory · Lv.{stage}</p>
+          <p className="font-mono text-xs text-pink-200 tabular-nums">
+            {cfg.difficulty} · {cfg.pairs} Pairs · Moves: {moves}
+          </p>
         </div>
         <button type="button" onClick={onOpenThemeShop} aria-label="Memory Cards Theme Shop" className="w-10 h-10 rounded-xl zyntra-surface flex items-center justify-center text-pink-300">
           <Palette className="w-5 h-5" />
         </button>
       </header>
 
-      <main className="flex-1 flex flex-col items-center justify-center px-4 gap-5">
-        <div className="w-full max-w-[330px] aspect-square grid grid-cols-4 grid-rows-4 gap-2.5">
+      <main className="flex-1 flex flex-col items-center justify-center px-4 gap-4 min-h-0">
+        <div className="w-full max-w-[330px] grid grid-cols-4 gap-2">
           {deck.map((card, i) => {
             const show = card.matched || flipped.includes(i);
             return (
@@ -528,7 +614,7 @@ export const MemoryCardsGame: React.FC<CommonProps> = ({ onExitHome, onOpenTheme
                 type="button"
                 onClick={() => handleFlip(i)}
                 aria-label={show ? `Card ${card.sym}` : `Hidden card ${i + 1}`}
-                className={`rounded-2xl border-2 flex items-center justify-center text-2xl transition-transform duration-150 ${
+                className={`${cfg.pairs >= 10 ? 'h-14 text-xl' : 'h-16 text-2xl'} rounded-2xl border-2 flex items-center justify-center transition-transform duration-150 ${
                   show ? 'zyntra-block-bevel' : 'active:scale-95'
                 }`}
                 style={{
@@ -544,7 +630,7 @@ export const MemoryCardsGame: React.FC<CommonProps> = ({ onExitHome, onOpenTheme
         <button
           type="button"
           onClick={() => {
-            setDeck(buildDeck());
+            setDeck(buildMemoryDeck(cfg.pairs, stage * 617 + 13 + moves));
             setFlipped([]);
             setMoves(0);
             setWon(false);
@@ -558,20 +644,15 @@ export const MemoryCardsGame: React.FC<CommonProps> = ({ onExitHome, onOpenTheme
       {paused && <ExitDialog mode="game" onCancel={() => setPaused(false)} onConfirm={onExitHome} />}
       {won && (
         <VictoryModal
-          title="All Pairs Matched!"
-          score={Math.max(180, 900 - moves * 20)}
+          title={`Memory Lv.${stage} Clear!`}
+          score={Math.max(180, 900 + stage * 60 - moves * 16)}
           bestScore={Math.max(state.bestScores.memory ?? 0, 180)}
-          stars={moves <= 14 ? 3 : 2}
-          coinsEarned={65}
-          xpEarned={70}
+          stars={moves <= cfg.pairs + 6 ? 3 : 2}
+          coinsEarned={rewardCoins}
+          xpEarned={rewardXp}
           onClaimNormal={() => {}}
-          onClaimTriple={() => addXp(70)}
-          onNextStage={() => {
-            setDeck(buildDeck());
-            setFlipped([]);
-            setMoves(0);
-            setWon(false);
-          }}
+          onClaimTriple={() => addXp(rewardXp)}
+          onNextStage={() => setStage((s) => s + 1)}
           onHome={onExitHome}
         />
       )}

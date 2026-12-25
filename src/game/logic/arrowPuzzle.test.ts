@@ -41,9 +41,15 @@ test('levels 1 to 60 are all solvable and strictly increase in board size & arro
     );
   }
   const easy = generateArrowLevel(1);
+  const easy2 = generateArrowLevel(2);
   const medium = generateArrowLevel(6);
   const hard = generateArrowLevel(16);
   const expert = generateArrowLevel(35);
+  assert.notEqual(
+    easy.arrows.map((a) => `${a.row},${a.col},${a.dir}`).join('|'),
+    easy2.arrows.map((a) => `${a.row},${a.col},${a.dir}`).join('|'),
+    'consecutive arrow levels must have unique layouts'
+  );
   assert.ok(easy.rows < medium.rows);
   assert.ok(medium.rows < hard.rows);
   assert.ok(hard.rows < expert.rows);

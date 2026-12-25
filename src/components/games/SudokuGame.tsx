@@ -1,5 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, Eraser, Lightbulb, Palette, RotateCcw } from 'lucide-react';
+import { getCurrentLevelForGame } from '../../game/gameSelection';
+import { generateSudokuLevel } from '../../game/logic/levelProgression';
 import { isSudokuComplete, isValidSudokuPlacement } from '../../game/logic/miniPuzzles';
 import { sfx } from '../../game/sound';
 import { useGameStore } from '../../game/store';
@@ -7,62 +9,33 @@ import { AdBanner } from '../AdBanner';
 import { ExitDialog } from '../Dialogs';
 import { VictoryModal } from '../OutcomeModal';
 
-const SOLUTION: number[][] = [
-  [5, 3, 4, 6, 7, 8, 9, 1, 2],
-  [6, 7, 2, 1, 9, 5, 3, 4, 8],
-  [1, 9, 8, 3, 4, 2, 5, 6, 7],
-  [8, 5, 9, 7, 6, 1, 4, 2, 3],
-  [4, 2, 6, 8, 5, 3, 7, 9, 1],
-  [7, 1, 3, 9, 2, 4, 8, 5, 6],
-  [9, 6, 1, 5, 3, 7, 2, 8, 4],
-  [2, 8, 7, 4, 1, 9, 6, 3, 5],
-  [3, 4, 5, 2, 8, 6, 1, 7, 9],
-];
-
-const MASK_EASY: number[][] = [
-  [1, 1, 0, 1, 1, 1, 1, 1, 1],
-  [1, 0, 1, 1, 1, 1, 1, 0, 1],
-  [1, 1, 1, 0, 1, 1, 1, 1, 1],
-  [1, 1, 1, 1, 0, 1, 1, 1, 1],
-  [1, 1, 0, 1, 1, 1, 0, 1, 1],
-  [1, 1, 1, 1, 0, 1, 1, 1, 1],
-  [1, 1, 1, 1, 1, 0, 1, 1, 1],
-  [1, 0, 1, 1, 1, 1, 1, 0, 1],
-  [1, 1, 1, 1, 1, 1, 0, 1, 1],
-];
-
-const MASK_HARD: number[][] = [
-  [1, 0, 0, 1, 0, 1, 0, 1, 1],
-  [0, 1, 1, 0, 1, 1, 1, 0, 0],
-  [1, 0, 1, 0, 0, 1, 1, 1, 0],
-  [1, 1, 0, 1, 0, 1, 1, 0, 1],
-  [0, 1, 1, 1, 1, 0, 0, 1, 1],
-  [1, 0, 1, 0, 1, 1, 1, 1, 0],
-  [0, 1, 1, 1, 0, 0, 1, 1, 1],
-  [1, 0, 0, 1, 1, 1, 0, 0, 1],
-  [1, 1, 0, 0, 1, 0, 1, 1, 0],
-];
-
 export const SudokuGame: React.FC<{ onExitHome: () => void; onOpenThemeShop: () => void }> = ({
   onExitHome,
   onOpenThemeShop,
 }) => {
   const { state, getSelectedTheme, recordGameFinish, addXp, pushToast } = useGameStore();
   const theme = getSelectedTheme('sudoku');
-  const [difficulty, setDifficulty] = useState<'Easy' | 'Hard'>('Easy');
+  const [stage, setStage] = useState<number>(() =>
+    getCurrentLevelForGame('sudoku', state.stageProgress, state.currentBlockStage)
+  );
+  const level = useMemo(() => generateSudokuLevel(stage), [stage]);
 
-  const makePuzzle = (diff: 'Easy' | 'Hard') => {
-    const mask = diff === 'Easy' ? MASK_EASY : MASK_HARD;
-    return SOLUTION.map((row, r) => row.map((v, c) => (mask[r][c] ? v : 0)));
-  };
-
-  const [initial, setInitial] = useState<number[][]>(() => makePuzzle('Easy'));
-  const [grid, setGrid] = useState<number[][]>(() => makePuzzle('Easy'));
-  const [selected, setSelected] = useState<[number, number] | null>([0, 2]);
+  const [initial, setInitial] = useState<number[][]>(() => level.puzzle.map((r) => [...r]));
+  const [grid, setGrid] = useState<number[][]>(() => level.puzzle.map((r) => [...r]));
+  const [selected, setSelected] = useState<[number, number] | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [mistakes, setMistakes] = useState(0);
   const [paused, setPaused] = useState(false);
   const [won, setWon] = useState(false);
+
+  useEffect(() => {
+    setInitial(level.puzzle.map((r) => [...r]));
+    setGrid(level.puzzle.map((r) => [...r]));
+    setSelected(null);
+    setSeconds(0);
+    setMistakes(0);
+    setWon(false);
+  }, [level]);
 
   useEffect(() => {
     if (paused || won) return;
@@ -70,15 +43,36 @@ export const SudokuGame: React.FC<{ onExitHome: () => void; onOpenThemeShop: () 
     return () => window.clearInterval(t);
   }, [paused, won]);
 
-  const reset = (diff: 'Easy' | 'Hard' = difficulty) => {
-    setDifficulty(diff);
-    const p = makePuzzle(diff);
-    setInitial(p);
-    setGrid(p.map((r) => [...r]));
+  const rewardCoins = 80 + stage * 15;
+  const rewardXp = 95 + stage * 15;
+
+  const reset = (nextStage: number = stage) => {
+    if (nextStage !== stage) {
+      setStage(nextStage);
+      return;
+    }
+    setInitial(level.puzzle.map((r) => [...r]));
+    setGrid(level.puzzle.map((r) => [...r]));
     setSeconds(0);
     setMistakes(0);
     setWon(false);
     setSelected(null);
+  };
+
+  const finishVictory = (finalMistakes: number) => {
+    const score = Math.max(200, 1200 + stage * 80 - seconds * 2 - finalMistakes * 60);
+    recordGameFinish({
+      gameId: 'sudoku',
+      stage,
+      score,
+      stars: finalMistakes === 0 ? 3 : finalMistakes <= 2 ? 2 : 1,
+      outcome: 'victory',
+      coinsEarned: rewardCoins,
+      xpEarned: rewardXp,
+      durationSec: seconds,
+    });
+    sfx.victory();
+    setWon(true);
   };
 
   const setCellValue = (val: number) => {
@@ -87,28 +81,16 @@ export const SudokuGame: React.FC<{ onExitHome: () => void; onOpenThemeShop: () 
     if (initial[r][c] !== 0) return;
     const next = grid.map((row) => [...row]);
     next[r][c] = val;
+    let nextMistakes = mistakes;
     if (val !== 0 && !isValidSudokuPlacement(next, r, c, val)) {
-      setMistakes((m) => m + 1);
+      nextMistakes = mistakes + 1;
+      setMistakes(nextMistakes);
       sfx.invalid();
     } else {
       sfx.sudokuTap();
     }
     setGrid(next);
-    if (isSudokuComplete(next)) {
-      const score = Math.max(200, 1200 - seconds * 2 - mistakes * 60);
-      recordGameFinish({
-        gameId: 'sudoku',
-        stage: difficulty === 'Easy' ? 1 : 2,
-        score,
-        stars: mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1,
-        outcome: 'victory',
-        coinsEarned: 90,
-        xpEarned: 100,
-        durationSec: seconds,
-      });
-      sfx.victory();
-      setWon(true);
-    }
+    if (isSudokuComplete(next)) finishVictory(nextMistakes);
   };
 
   const useHint = () => {
@@ -117,11 +99,11 @@ export const SudokuGame: React.FC<{ onExitHome: () => void; onOpenThemeShop: () 
         if (grid[r][c] === 0) {
           setSelected([r, c]);
           const next = grid.map((row) => [...row]);
-          next[r][c] = SOLUTION[r][c];
+          next[r][c] = level.solution[r][c];
           setGrid(next);
           sfx.reward();
-          pushToast('Cell Revealed', `Row ${r + 1}, Col ${c + 1} = ${SOLUTION[r][c]}`, 'info');
-          if (isSudokuComplete(next)) setWon(true);
+          pushToast('Cell Revealed', `Row ${r + 1}, Col ${c + 1} = ${level.solution[r][c]}`, 'info');
+          if (isSudokuComplete(next)) finishVictory(mistakes);
           return;
         }
       }
@@ -144,10 +126,10 @@ export const SudokuGame: React.FC<{ onExitHome: () => void; onOpenThemeShop: () 
         </button>
         <div className="text-center">
           <p className="text-[10px] font-bold uppercase tracking-widest text-sky-300">
-            Sudoku · {difficulty}
+            Sudoku · Lv.{stage} · {level.difficulty}
           </p>
           <p className="font-mono text-sm font-bold text-white tabular-nums">
-            {fmtTime} · Mistakes {mistakes}
+            {fmtTime} · Mistakes {mistakes} · {level.blanks} Blanks
           </p>
         </div>
         <button
@@ -160,17 +142,22 @@ export const SudokuGame: React.FC<{ onExitHome: () => void; onOpenThemeShop: () 
         </button>
       </header>
 
-      <div className="flex justify-center gap-2 px-3 pb-2 shrink-0">
-        {(['Easy', 'Hard'] as const).map((d) => (
+      <div className="flex justify-center gap-1.5 px-3 pb-1.5 shrink-0">
+        {[
+          { label: 'Easy', lv: 1 },
+          { label: 'Med', lv: 3 },
+          { label: 'Hard', lv: 6 },
+          { label: 'Expert', lv: 10 },
+        ].map((d) => (
           <button
-            key={d}
+            key={d.label}
             type="button"
-            onClick={() => reset(d)}
+            onClick={() => reset(d.lv)}
             className={`px-3 py-1 rounded-lg text-xs font-bold ${
-              difficulty === d ? 'zyntra-btn-primary text-white' : 'bg-white/10 text-slate-200'
+              level.difficulty.startsWith(d.label) ? 'zyntra-btn-primary text-white' : 'bg-white/10 text-slate-200'
             }`}
           >
-            {d}
+            {d.label}
           </button>
         ))}
       </div>
@@ -249,7 +236,7 @@ export const SudokuGame: React.FC<{ onExitHome: () => void; onOpenThemeShop: () 
           </button>
           <button
             type="button"
-            onClick={() => reset(difficulty)}
+            onClick={() => reset(stage)}
             className="flex-1 h-10 rounded-xl zyntra-surface text-xs font-bold text-white flex items-center justify-center gap-1"
           >
             <RotateCcw className="w-4 h-4" /> Restart
@@ -264,15 +251,15 @@ export const SudokuGame: React.FC<{ onExitHome: () => void; onOpenThemeShop: () 
       )}
       {won && (
         <VictoryModal
-          title="Sudoku Solved!"
-          score={Math.max(200, 1200 - seconds * 2 - mistakes * 60)}
+          title={`Sudoku Lv.${stage} Solved!`}
+          score={Math.max(200, 1200 + stage * 80 - seconds * 2 - mistakes * 60)}
           bestScore={Math.max(state.bestScores.sudoku ?? 0, 200)}
           stars={mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1}
-          coinsEarned={90}
-          xpEarned={100}
+          coinsEarned={rewardCoins}
+          xpEarned={rewardXp}
           onClaimNormal={() => {}}
-          onClaimTriple={() => addXp(100)}
-          onNextStage={() => reset(difficulty === 'Easy' ? 'Hard' : 'Easy')}
+          onClaimTriple={() => addXp(rewardXp)}
+          onNextStage={() => reset(stage + 1)}
           onHome={onExitHome}
         />
       )}
