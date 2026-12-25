@@ -1,0 +1,18 @@
+{
+  "name": "Zyntra Puzzles",
+  "short_name": "Zyntra Puzzles",
+  "description": "Play • Solve • Unlock • Explore — 20 puzzle games with unlimited procedural levels.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080512",
+  "theme_color": "#0c0819",
+  "icons": [
+    {
+      "src": "/zyntra-icon.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

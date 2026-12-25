@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Zyntra Puzzles</string>
+    <string name="developer_name">Dev Zyntra Puzzles</string>
+    <string name="support_email">teamjsrofficial517@gmail.com</string>
+    <string name="shortcut_water_sort_short">Water Sort</string>
+    <string name="shortcut_water_sort_long">Play Water Sort</string>
+    <string name="shortcut_block_short">Block Puzzle</string>
+    <string name="shortcut_block_long">Play Block Puzzle</string>
+    <string name="shortcut_daily_short">Daily Bonus</string>
+    <string name="shortcut_daily_long">Claim Daily Bonus</string>
+</resources>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="water_sort"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_water_sort_short"
+        android:shortcutLongLabel="@string/shortcut_water_sort_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.zyntrapuzzles.company"
+            android:targetClass="com.zyntrapuzzles.company.MainActivity">
+            <extra android:name="shortcut_route" android:value="water_sort" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="block_puzzle"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_block_short"
+        android:shortcutLongLabel="@string/shortcut_block_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.zyntrapuzzles.company"
+            android:targetClass="com.zyntrapuzzles.company.MainActivity">
+            <extra android:name="shortcut_route" android:value="block" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="daily_rewards"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_daily_short"
+        android:shortcutLongLabel="@string/shortcut_daily_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.zyntrapuzzles.company"
+            android:targetClass="com.zyntrapuzzles.company.MainActivity">
+            <extra android:name="shortcut_route" android:value="daily" />
+        </intent>
+    </shortcut>
+</shortcuts>

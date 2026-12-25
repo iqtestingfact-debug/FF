@@ -1,0 +1,56 @@
+{
+  "rules": {
+    "users": {
+      ".read": "auth != null && root.child('admin_users').child(auth.uid).child('role').val() === 'admin'",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admin_users').child(auth.uid).child('role').val() === 'admin')",
+        ".write": "auth != null && (auth.uid === $uid || root.child('admin_users').child(auth.uid).child('role').val() === 'admin')",
+        "coins": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000"
+        },
+        "currentLevel": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 2000"
+        }
+      }
+    },
+    "leaderboard": {
+      ".read": true,
+      "$uid": {
+        ".write": "auth != null && (auth.uid === $uid || root.child('admin_users').child(auth.uid).child('role').val() === 'admin')",
+        ".validate": "newData.hasChildren(['uid', 'displayName', 'currentLevel', 'completedLevels'])"
+      }
+    },
+    "game_config": {
+      ".read": true,
+      ".write": "auth != null && root.child('admin_users').child(auth.uid).child('role').val() === 'admin'"
+    },
+    "levels": {
+      ".read": true,
+      ".write": "auth != null && root.child('admin_users').child(auth.uid).child('role').val() === 'admin'"
+    },
+    "rewards": {
+      ".read": true,
+      ".write": "auth != null && root.child('admin_users').child(auth.uid).child('role').val() === 'admin'"
+    },
+    "reports": {
+      ".read": "auth != null && root.child('admin_users').child(auth.uid).child('role').val() === 'admin'",
+      "$reportId": {
+        ".write": "auth != null"
+      }
+    },
+    "admin_config": {
+      ".read": "auth != null && root.child('admin_users').child(auth.uid).child('role').val() === 'admin'",
+      ".write": "auth != null && root.child('admin_users').child(auth.uid).child('role').val() === 'admin'"
+    },
+    "admin_users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": false
+      }
+    },
+    "activity_logs": {
+      ".read": "auth != null && root.child('admin_users').child(auth.uid).child('role').val() === 'admin'",
+      ".write": "auth != null && root.child('admin_users').child(auth.uid).child('role').val() === 'admin'"
+    }
+  }
+}

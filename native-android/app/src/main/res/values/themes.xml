@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.ZyntraPuzzles" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#080512</item>
+        <item name="android:navigationBarColor">#080512</item>
+        <item name="android:windowBackground">#080512</item>
+    </style>
+</resources>

@@ -1,0 +1,3 @@
+-keep class com.startapp.sdk.** { *; }
+-keep class com.zyntrapuzzles.company.model.** { *; }
+-dontwarn com.startapp.**

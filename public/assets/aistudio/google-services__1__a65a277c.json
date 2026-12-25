@@ -1,0 +1,40 @@
+{
+  "project_info": {
+    "project_number": "439450795418",
+    "firebase_url": "https://zyntra-puzzles-default-rtdb.firebaseio.com",
+    "project_id": "zyntra-puzzles",
+    "storage_bucket": "zyntra-puzzles.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:439450795418:android:220a7e14d71a32d2bf8e23",
+        "android_client_info": {
+          "package_name": "com.zyntrapuzzles.company"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "439450795418-iua379pnglqcl2tvkmvbod4am5pad4nu.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB3vMv5M6EMKNkCqEJeLlaMDsQeQ3DwFtU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "439450795418-iua379pnglqcl2tvkmvbod4am5pad4nu.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Zyntra Puzzles",
+  "description": "Premium portrait puzzle collection featuring a 10x10 Block Puzzle and 15 classic brain games, independent per-game theme shops, dual currency economy, daily rewards, and XP progression.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
