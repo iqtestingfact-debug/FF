@@ -23,7 +23,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 platforms;android-35 build-tools;35.0.0'
 
       - name: Ensure Android SDK licenses accepted
         shell: bash
@@ -78,7 +78,9 @@ jobs:
               -alias zyntra_sideload \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Zyntra Puzzles, OU=Mobile, O=Zyntra, L=Bengaluru, S=KA, C=IN"
-            "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+            APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
+            [ -z "$APKSIGNER" ] && APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+            "$APKSIGNER" sign \
               --ks "$RUNNER_TEMP/sideload.jks" \
               --ks-key-alias zyntra_sideload \
               --ks-pass pass:zyntra2026 \

@@ -3,7 +3,7 @@
     <shortcut
         android:shortcutId="water_sort"
         android:enabled="true"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@drawable/zyntra_crown_icon"
         android:shortcutShortLabel="@string/shortcut_water_sort_short"
         android:shortcutLongLabel="@string/shortcut_water_sort_long">
         <intent
@@ -16,7 +16,7 @@
     <shortcut
         android:shortcutId="block_puzzle"
         android:enabled="true"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@drawable/zyntra_crown_icon"
         android:shortcutShortLabel="@string/shortcut_block_short"
         android:shortcutLongLabel="@string/shortcut_block_long">
         <intent
@@ -29,7 +29,7 @@
     <shortcut
         android:shortcutId="daily_rewards"
         android:enabled="true"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@drawable/zyntra_crown_icon"
         android:shortcutShortLabel="@string/shortcut_daily_short"
         android:shortcutLongLabel="@string/shortcut_daily_long">
         <intent
