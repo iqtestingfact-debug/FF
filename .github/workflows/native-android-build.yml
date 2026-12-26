@@ -54,7 +54,7 @@ jobs:
             echo "No KEYSTORE_BASE64 secret found — release builds will be unsigned."
           fi
 
-      - name: Build Debug APK (Start.io Ads v1.0.2)
+      - name: Build Debug APK (Start.io Ads v1.0.4)
         shell: bash
         working-directory: native-android
         run: |
@@ -62,7 +62,7 @@ jobs:
           echo "=== assembleDebug ===" > "$RUNNER_TEMP/gradle-build.log"
           gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee -a "$RUNNER_TEMP/gradle-build.log"
 
-      - name: Build Release APK & Store AAB (Start.io Ads v1.0.2)
+      - name: Build Release APK & Store AAB (Start.io Ads v1.0.4)
         shell: bash
         working-directory: native-android
         env:

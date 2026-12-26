@@ -90,6 +90,7 @@ class GameRepository(context: Context) {
         })
         put("claimedAchievements", JSONArray(s.claimedAchievements.toList()))
         put("playedGames", JSONArray(s.playedGames.map { it.id }))
+        put("youtubeBonusClaimed", s.youtubeBonusClaimed)
         put("settings", JSONObject().apply {
             val st = s.settings
             put("musicEnabled", st.musicEnabled)
@@ -211,6 +212,7 @@ class GameRepository(context: Context) {
             claimedDailyQuestIds = claimedQuests,
             claimedAchievements = claimed,
             playedGames = played,
+            youtubeBonusClaimed = o.optBoolean("youtubeBonusClaimed", false),
             settings = settings
         )
     }

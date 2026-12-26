@@ -1,5 +1,5 @@
 export const GAME_ASSETS = {
-  appIcon: '/src/assets/images/zyntra_game_icon_1798088835428.jpg',
+  appIcon: '/src/assets/images/zyntra_kids_icon_1798248647373.jpg',
   altIcon: '/src/assets/images/zyntra_crown_icon_1798032843568.jpg',
   loadingHero: '/src/assets/images/zyntra_loading_hero_1798030822975.jpg',
   heroBg: '/src/assets/images/zyntra_hero_bg_1797988374184.jpg',

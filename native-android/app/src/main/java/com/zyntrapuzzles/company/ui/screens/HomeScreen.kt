@@ -35,10 +35,13 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.TaskAlt
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -78,8 +81,10 @@ fun HomeScreen(
     claimableQuestsCount: Int = 0,
     onNavigate: (ScreenRoute) -> Unit,
     onLaunchGame: (GameId, Int) -> Unit,
+    onToggleSound: () -> Unit = {},
     onWatchBannerAd: () -> Unit,
-    onOpenMysteryBox: () -> Unit
+    onOpenMysteryBox: () -> Unit,
+    onOpenYouTubeBonus: () -> Unit = {}
 ) {
     val levelInfo = EconomyLogic.getLevelInfo(state.xp)
     val stars = EconomyLogic.totalStars(state.stageProgress)
@@ -162,6 +167,24 @@ fun HomeScreen(
                 Spacer(Modifier.width(6.dp))
                 CurrencyPill(state.diamonds, ZyntraColors.Cyan, { onNavigate(ScreenRoute.DiamondCenter) }) {
                     Icon(Icons.Filled.Diamond, null, tint = ZyntraColors.Cyan, modifier = Modifier.size(16.dp))
+                }
+                Spacer(Modifier.width(6.dp))
+                val soundOn = state.settings.musicEnabled || state.settings.sfxEnabled
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xCC160F33))
+                        .border(1.dp, if (soundOn) ZyntraColors.Cyan.copy(alpha = 0.65f) else ZyntraColors.Border, CircleShape)
+                        .clickable { onToggleSound() }
+                ) {
+                    Icon(
+                        if (soundOn) Icons.Filled.VolumeUp else Icons.Filled.VolumeOff,
+                        contentDescription = if (soundOn) "Mute Sound" else "Enable Sound",
+                        tint = if (soundOn) ZyntraColors.Cyan else ZyntraColors.TextMuted,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
                 Spacer(Modifier.width(6.dp))
                 Box(
@@ -409,8 +432,9 @@ fun HomeScreen(
                         Spacer(Modifier.width(6.dp))
                         Text("ARROW PUZZLE", color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp)
                     }
+                    val arrowBest = state.bestScores[GameId.ARROW_PUZZLE] ?: 0
                     Text(
-                        "Stage ${state.currentArrowStage} · 3 Lives · Easy → Expert",
+                        if (arrowBest > 0) "Stage ${state.currentArrowStage} · Best $arrowBest · 3 Lives" else "Stage ${state.currentArrowStage} · 3 Lives · Easy → Expert",
                         color = ZyntraColors.Cyan,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
@@ -430,7 +454,7 @@ fun HomeScreen(
 
             // Quick Bottom Launch Strip
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 GlossyButton(
@@ -442,6 +466,30 @@ fun HomeScreen(
                     height = 40.dp,
                     modifier = Modifier.weight(1f)
                 )
+                GlossyButton(
+                    text = "Random",
+                    onClick = {
+                        val pick = GameCatalog.GAMES.random()
+                        val stg = when (pick.id) {
+                            GameId.ARROW_PUZZLE -> state.currentArrowStage
+                            GameId.BLOCK -> state.currentBlockStage
+                            GameId.WATER_SORT -> state.currentWaterSortLevel
+                            else -> (state.stageProgress[pick.id]?.keys?.maxOrNull() ?: 1)
+                        }
+                        onLaunchGame(pick.id, stg)
+                    },
+                    topColor = Color(0xFFF59E0B),
+                    bottomColor = Color(0xFFB45309),
+                    textColor = Color(0xFF1F1302),
+                    height = 40.dp,
+                    modifier = Modifier.weight(0.95f)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Shuffle, null, tint = Color(0xFF1F1302), modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(3.dp))
+                        Text("Random", color = Color(0xFF1F1302), fontWeight = FontWeight.Black, fontSize = 11.sp)
+                    }
+                }
                 GlossyButton(
                     text = "Levels ∞",
                     onClick = {
@@ -455,12 +503,12 @@ fun HomeScreen(
                     bottomColor = Color(0xFF1D4ED8),
                     textColor = Color.White,
                     height = 40.dp,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(0.9f)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Star, null, tint = ZyntraColors.Gold, modifier = Modifier.size(14.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Levels", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                        Icon(Icons.Filled.Star, null, tint = ZyntraColors.Gold, modifier = Modifier.size(13.dp))
+                        Spacer(Modifier.width(3.dp))
+                        Text("Levels", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
                     }
                 }
                 GlossyButton(
@@ -470,17 +518,68 @@ fun HomeScreen(
                     bottomColor = Color(0xFF86198F),
                     textColor = Color.White,
                     height = 40.dp,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(0.9f)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Palette, null, tint = Color.White, modifier = Modifier.size(14.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Themes", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                        Icon(Icons.Filled.Palette, null, tint = Color.White, modifier = Modifier.size(13.dp))
+                        Spacer(Modifier.width(3.dp))
+                        Text("Themes", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
                     }
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
+            if (!state.youtubeBonusClaimed) {
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0xFF991B1B), Color(0xFF4C1D95))))
+                        .border(1.5.dp, Color(0xFFFB7185), RoundedCornerShape(14.dp))
+                        .clickable { onOpenYouTubeBonus() }
+                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFFEF4444))
+                    ) {
+                        Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Subscribe @Zyntra_Gaming94",
+                            color = Color.White,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            "Tap to subscribe on YouTube & win +100 Gems!",
+                            color = Color(0xFFFDE68A),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 9.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(ZyntraColors.Gold)
+                            .padding(horizontal = 9.dp, vertical = 4.dp)
+                    ) {
+                        Text("+100 💎", color = Color(0xFF1F1302), fontWeight = FontWeight.Black, fontSize = 10.sp)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
 
             // Rewarded Ad CTA
             AdBannerCard(

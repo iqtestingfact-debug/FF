@@ -275,5 +275,6 @@ export interface PersistedState {
   lastPlayedGameId?: GameId;
   recentlyPlayed?: GameId[];
   favoriteGames?: GameId[];
+  youtubeBonusClaimed?: boolean;
   settings: PlayerSettings;
 }

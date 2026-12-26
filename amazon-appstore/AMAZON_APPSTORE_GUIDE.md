@@ -9,8 +9,8 @@ Complete ready-to-copy submission details for the Amazon Developer Console (`htt
 - **Package Name:** `com.zyntrapuzzles.company`
 - **Developer Name:** `BRS Gaming Studio`
 - **App Category:** `Games` -> `Puzzle`
-- **App Version:** `1.0.2`
-- **Version Code:** `3`
+- **App Version:** `1.0.4`
+- **Version Code:** `5`
 - **Support Email:** `teamjsrofficial517@gmail.com`
 
 ---

@@ -51,7 +51,7 @@ export const LegalScreen: React.FC<LegalScreenProps> = ({
               <div>
                 <h2 className="font-display text-lg font-extrabold text-white">ZYNTRA PUZZLES</h2>
                 <p className="text-[11px] text-amber-300 font-bold">PLAY • SOLVE • UNLOCK • EXPLORE</p>
-                <p className="text-[10px] text-slate-300 mt-0.5">Version 1.0.2 · BRS Gaming Studio</p>
+                <p className="text-[10px] text-slate-300 mt-0.5">Version 1.0.4 · BRS Gaming Studio</p>
               </div>
             </div>
 

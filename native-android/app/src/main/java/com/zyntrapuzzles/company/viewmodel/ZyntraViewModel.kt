@@ -2,6 +2,7 @@ package com.zyntrapuzzles.company.viewmodel
 
 import android.app.Activity
 import android.app.Application
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -58,8 +59,17 @@ class ZyntraViewModel(app: Application) : AndroidViewModel(app) {
     private val _showExitConfirm = MutableStateFlow(false)
     val showExitConfirm: StateFlow<Boolean> = _showExitConfirm.asStateFlow()
 
+    private val _youtubeSubscribeStarted = MutableStateFlow(false)
+    val youtubeSubscribeStarted: StateFlow<Boolean> = _youtubeSubscribeStarted.asStateFlow()
+
+    private var youtubeVisitStartedAtMs: Long = 0L
     private var toastSeq = 1L
     var hostActivity: Activity? = null
+
+    companion object {
+        const val YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@Zyntra_Gaming94"
+        const val YOUTUBE_REWARD_DIAMONDS = 100
+    }
 
     init {
         syncAudioSettings(_state.value.settings)
@@ -109,6 +119,43 @@ class ZyntraViewModel(app: Application) : AndroidViewModel(app) {
     fun onAppResumed() {
         networkMonitor.refresh()
         if (_state.value.settings.musicEnabled) audio.startMusic()
+        if (youtubeVisitStartedAtMs > 0L &&
+            !_state.value.youtubeBonusClaimed &&
+            System.currentTimeMillis() - youtubeVisitStartedAtMs >= 1500L
+        ) {
+            claimYouTubeSubscribeBonus()
+        }
+    }
+
+    fun openYouTubeChannel() {
+        val ctx = hostActivity ?: getApplication<Application>()
+        youtubeVisitStartedAtMs = System.currentTimeMillis()
+        _youtubeSubscribeStarted.value = true
+        runCatching {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(YOUTUBE_CHANNEL_URL)).apply {
+                if (hostActivity == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            ctx.startActivity(intent)
+        }.onFailure {
+            pushToast("Open YouTube", "Visit youtube.com/@Zyntra_Gaming94 then tap Claim!", isError = false)
+        }
+    }
+
+    fun claimYouTubeSubscribeBonus() {
+        if (_state.value.youtubeBonusClaimed) {
+            pushToast("Already Claimed", "You already received +$YOUTUBE_REWARD_DIAMONDS Diamonds!")
+            return
+        }
+        updateAndSave {
+            it.copy(
+                diamonds = it.diamonds + YOUTUBE_REWARD_DIAMONDS,
+                youtubeBonusClaimed = true
+            )
+        }
+        _youtubeSubscribeStarted.value = false
+        youtubeVisitStartedAtMs = 0L
+        audio.victory()
+        pushToast("+$YOUTUBE_REWARD_DIAMONDS Diamonds Earned!", "Thanks for subscribing to @Zyntra_Gaming94!")
     }
 
     fun onAppPaused() {

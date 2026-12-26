@@ -131,6 +131,7 @@ function buildDefaultState(): PersistedState {
     lastPlayedGameId: undefined,
     recentlyPlayed: ['water-sort', 'block', 'sudoku', '2048'],
     favoriteGames: ['water-sort', 'block'],
+    youtubeBonusClaimed: false,
     settings: {
       soundEnabled: true,
       musicEnabled: true,
@@ -227,6 +228,7 @@ interface GameStoreValue {
   claimAchievement: (id: string) => void;
   claimDiamondMission: (id: string) => void;
   claimAdMilestone: (milestone: 5 | 10) => void;
+  claimYouTubeBonus: () => boolean;
   getMetricValue: (metric: string) => number;
   selectGame: (gameId: GameId) => void;
   toggleFavoriteGame: (gameId: GameId) => void;
@@ -1086,6 +1088,34 @@ export const GameStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         claimAchievement,
         claimDiamondMission,
         claimAdMilestone,
+        claimYouTubeBonus: () => {
+          if (state.youtubeBonusClaimed) {
+            pushToast('Already Claimed', 'You already received +100 Diamonds!', 'info');
+            return false;
+          }
+          const now = Date.now();
+          setState((prev) => {
+            if (prev.youtubeBonusClaimed) return prev;
+            return {
+              ...prev,
+              diamonds: prev.diamonds + 100,
+              youtubeBonusClaimed: true,
+              diamondHistory: [
+                {
+                  id: `yt-${now}`,
+                  type: 'earn' as const,
+                  amount: 100,
+                  source: 'YouTube Subscribe (@Zyntra_Gaming94)',
+                  timestamp: now,
+                },
+                ...prev.diamondHistory,
+              ].slice(0, 40),
+            };
+          });
+          sfx.victory();
+          pushToast('+100 Diamonds Earned!', 'Thanks for subscribing to @Zyntra_Gaming94!', 'diamond');
+          return true;
+        },
         getMetricValue,
         selectGame,
         toggleFavoriteGame,

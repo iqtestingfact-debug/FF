@@ -649,6 +649,33 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </section>
         )}
 
+        {!state.youtubeBonusClaimed && (
+          <button
+            type="button"
+            data-testid="home-youtube-promo-btn"
+            onClick={() => {
+              sfx.click();
+              onNavigate('diamond-center');
+            }}
+            className="w-full rounded-2xl bg-gradient-to-r from-[#881337] via-[#6d1035] to-[#312e81] border border-rose-400/55 px-3 py-2.5 flex items-center gap-2.5 text-left cursor-pointer hover:brightness-110 transition"
+          >
+            <div className="w-9 h-9 rounded-xl bg-red-600 border border-white/60 flex items-center justify-center shrink-0">
+              <Play className="w-4 h-4 text-white fill-white" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-extrabold text-white truncate">
+                Subscribe @Zyntra_Gaming94
+              </p>
+              <p className="text-[10px] font-bold text-amber-200 truncate">
+                Subscribe on YouTube &amp; win +100 Diamonds!
+              </p>
+            </div>
+            <span className="px-2.5 py-1 rounded-lg bg-amber-300 text-[#231400] text-[10px] font-black shrink-0">
+              +100 💎
+            </span>
+          </button>
+        )}
+
         {/* Dual Rewarded Ad Cards (Coins & Diamonds) */}
         <div className="grid grid-cols-2 gap-2">
           <div

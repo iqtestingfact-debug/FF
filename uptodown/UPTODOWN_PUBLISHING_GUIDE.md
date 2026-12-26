@@ -9,8 +9,8 @@ Complete ready-to-copy submission details for **Uptodown Developers Console** (`
 - **Package Name:** `com.zyntrapuzzles.company`
 - **Developer / Studio Name:** `BRS Gaming Studio`
 - **Category:** `Games` -> `Puzzle`
-- **App Version:** `1.0.2`
-- **Version Code:** `3`
+- **App Version:** `1.0.4`
+- **Version Code:** `5`
 - **Supported Architectures / SDK:** Android 7.0+ (`minSdk 24`, `targetSdk 35`, Universal Kotlin/Compose APK)
 - **License / Price:** `Free` (ad-supported via Start.io)
 - **Support Email:** `teamjsrofficial517@gmail.com`

@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
             val victory by vm.victory.collectAsState()
             val showExit by vm.showExitConfirm.collectAsState()
             val isOnline by vm.isOnline.collectAsState()
+            val ytVisitStarted by vm.youtubeSubscribeStarted.collectAsState()
 
             val pickLogoLauncher = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.PickVisualMedia()
@@ -106,12 +107,19 @@ class MainActivity : ComponentActivity() {
                                 claimableQuestsCount = vm.countClaimableQuests(),
                                 onNavigate = { vm.navigate(it) },
                                 onLaunchGame = vm::launchGame,
+                                onToggleSound = {
+                                    val soundOn = state.settings.musicEnabled || state.settings.sfxEnabled
+                                    val next = !soundOn
+                                    vm.updateSettings { it.copy(musicEnabled = next, sfxEnabled = next) }
+                                    vm.pushToast(if (next) "Sound Enabled" else "Sound Muted", "You can adjust volumes anytime in Settings")
+                                },
                                 onWatchBannerAd = {
                                     vm.requestRewardedAd("Home Free Rewards", "+30 Coins") {
                                         vm.addCoins(30, "Rewarded Ad Bonus")
                                     }
                                 },
-                                onOpenMysteryBox = { vm.openMysteryBox() }
+                                onOpenMysteryBox = { vm.openMysteryBox() },
+                                onOpenYouTubeBonus = { vm.navigate(ScreenRoute.DiamondCenter) }
                             )
 
                             ScreenRoute.Market -> GameMarketScreen(
@@ -180,7 +188,10 @@ class MainActivity : ComponentActivity() {
                                     }
                                 },
                                 onExchangeCoinsForGems = vm::exchangeCoinsForGems,
-                                onBuyGemVipBundle = vm::buyGemVipBundle
+                                onBuyGemVipBundle = vm::buyGemVipBundle,
+                                youtubeVisitStarted = ytVisitStarted,
+                                onOpenYouTube = vm::openYouTubeChannel,
+                                onClaimYouTubeBonus = vm::claimYouTubeSubscribeBonus
                             )
 
                             ScreenRoute.DailyRewards -> DailyRewardsScreen(

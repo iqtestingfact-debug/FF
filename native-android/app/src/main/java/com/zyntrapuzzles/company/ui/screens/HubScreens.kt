@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -85,7 +86,7 @@ fun GameMarketScreen(
     Column(
         modifier = Modifier.fillMaxSize()
     ) {
-        SubScreenHeader("Game Market (21 Games)", state.coins, state.diamonds, onBack, onOpenCoins, onOpenDiamonds)
+        SubScreenHeader("Game Market (${state.playedGames.size}/21 Tried)", state.coins, state.diamonds, onBack, onOpenCoins, onOpenDiamonds)
 
         OutlinedTextField(
             value = query,
@@ -114,6 +115,28 @@ fun GameMarketScreen(
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 12.dp)
         ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF10B981), Color(0xFF06B6D4))))
+                    .border(1.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(18.dp))
+                    .clickable {
+                        val pick = (if (filtered.isNotEmpty()) filtered else GameCatalog.GAMES).random()
+                        val stg = when (pick.id) {
+                            GameId.ARROW_PUZZLE -> state.currentArrowStage
+                            GameId.BLOCK -> state.currentBlockStage
+                            GameId.WATER_SORT -> state.currentWaterSortLevel
+                            else -> (state.stageProgress[pick.id]?.keys?.maxOrNull() ?: 1)
+                        }
+                        onPlayGame(pick.id, stg)
+                    }
+                    .padding(horizontal = 12.dp, vertical = 7.dp)
+            ) {
+                Icon(Icons.Filled.Shuffle, null, tint = Color(0xFF04222B), modifier = Modifier.size(13.dp))
+                Text("Random", color = Color(0xFF04222B), fontWeight = FontWeight.Black, fontSize = 12.sp)
+            }
             GameCatalog.CATEGORIES.forEach { cat ->
                 val active = cat == category
                 Box(

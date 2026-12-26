@@ -326,7 +326,10 @@ fun DiamondCenterScreen(
     onOpenDiamonds: () -> Unit,
     onWatchAdForGems: () -> Unit,
     onExchangeCoinsForGems: (Int, Int) -> Unit,
-    onBuyGemVipBundle: () -> Unit
+    onBuyGemVipBundle: () -> Unit,
+    youtubeVisitStarted: Boolean = false,
+    onOpenYouTube: () -> Unit = {},
+    onClaimYouTubeBonus: () -> Unit = {}
 ) {
     AnimatedZyntraBackground(
         topColor = Color(0xFF0B2742),
@@ -365,6 +368,115 @@ fun DiamondCenterScreen(
                             textColor = Color(0xFF04222B),
                             modifier = Modifier.fillMaxWidth()
                         )
+                    }
+                }
+
+                // YouTube Channel Subscribe -> +100 Diamonds Card
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Brush.horizontalGradient(listOf(Color(0xFF7F1D1D), Color(0xFF450A0A), Color(0xFF1E1B4B))))
+                            .border(2.dp, Color(0xFFFB7185), RoundedCornerShape(20.dp))
+                            .padding(14.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(0xFFEF4444))
+                                    .border(1.5.dp, Color.White, RoundedCornerShape(12.dp))
+                            ) {
+                                Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(28.dp))
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    "YOUTUBE BONUS • +100 GEMS",
+                                    color = ZyntraColors.Gold,
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 10.sp,
+                                    letterSpacing = 1.sp
+                                )
+                                Text(
+                                    "Subscribe @Zyntra_Gaming94",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 15.sp
+                                )
+                                Text(
+                                    if (state.youtubeBonusClaimed)
+                                        "Bonus claimed! Visit our channel anytime for game tips."
+                                    else
+                                        "Subscribe to our YouTube channel and return to claim +100 Diamonds!",
+                                    color = Color(0xFFFECDD3),
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        if (state.youtubeBonusClaimed) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(Color(0x3310B981))
+                                        .border(1.dp, Color(0xFF34D399), RoundedCornerShape(12.dp))
+                                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                                ) {
+                                    Icon(Icons.Filled.CheckCircle, null, tint = Color(0xFF34D399), modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("CLAIMED (+100 💎)", color = Color(0xFF6EE7B7), fontWeight = FontWeight.Black, fontSize = 12.sp)
+                                }
+                                GlossyButton(
+                                    text = "Open YT",
+                                    onClick = onOpenYouTube,
+                                    topColor = Color(0xFFF87171),
+                                    bottomColor = Color(0xFFB91C1C),
+                                    textColor = Color.White,
+                                    height = 38.dp
+                                )
+                            }
+                        } else if (youtubeVisitStarted) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                GlossyButton(
+                                    text = "CLAIM +100 💎",
+                                    onClick = onClaimYouTubeBonus,
+                                    topColor = Color(0xFF4ADE80),
+                                    bottomColor = Color(0xFF047857),
+                                    textColor = Color(0xFF022C22),
+                                    height = 42.dp,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                GlossyButton(
+                                    text = "Open YT",
+                                    onClick = onOpenYouTube,
+                                    topColor = Color(0xFFF87171),
+                                    bottomColor = Color(0xFFB91C1C),
+                                    textColor = Color.White,
+                                    height = 42.dp
+                                )
+                            }
+                        } else {
+                            GlossyButton(
+                                text = "SUBSCRIBE & GET +100 💎",
+                                onClick = onOpenYouTube,
+                                topColor = Color(0xFFFF4D4D),
+                                bottomColor = Color(0xFFB91C1C),
+                                textColor = Color.White,
+                                height = 44.dp,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
                 }
 

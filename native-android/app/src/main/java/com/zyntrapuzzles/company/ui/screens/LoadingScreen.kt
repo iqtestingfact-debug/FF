@@ -246,7 +246,7 @@ fun LoadingScreen(
                             .padding(horizontal = 24.dp, vertical = 8.dp)
                     ) {
                         Text(
-                            "TAP TO ENTER GAME • V1.0.2",
+                            "TAP TO ENTER GAME • V1.0.4",
                             color = Color.White,
                             fontWeight = FontWeight.Black,
                             fontSize = 12.sp,

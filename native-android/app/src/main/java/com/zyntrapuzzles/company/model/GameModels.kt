@@ -190,6 +190,7 @@ data class PersistedState(
     val claimedDailyQuestIds: Set<String> = emptySet(),
     val claimedAchievements: Set<String> = emptySet(),
     val playedGames: Set<GameId> = emptySet(),
+    val youtubeBonusClaimed: Boolean = false,
     val settings: PlayerSettings = PlayerSettings()
 )
 

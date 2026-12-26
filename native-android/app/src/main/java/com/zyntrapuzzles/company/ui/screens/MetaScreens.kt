@@ -391,7 +391,7 @@ fun SettingsScreen(
 
             SettingsCard {
                 Text("About Zyntra Puzzles", color = ZyntraColors.Gold, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                Text("Version : 1.0.2", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text("Version : 1.0.4", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Text("Dev : BRS Gaming Studio", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Text("Email : teamjsrofficial517@gmail.com", color = ZyntraColors.Cyan, fontSize = 12.sp)
             }
@@ -500,7 +500,7 @@ fun LegalScreen(
         LegalType.PRIVACY -> "Zyntra Puzzles (by BRS Gaming Studio) stores your game progress, coins, unlocked themes, custom logo, and preferences locally on your device. No account login is required.\n\nAdvertising SDK (Start.io): This app integrates the Start.io (formerly StartApp) SDK to display Banner, Interstitial, and optional Rewarded Video advertisements. When online, Start.io may collect device information, Android Advertising ID (AAID), IP-derived approximate location, and ad interaction metrics in accordance with Start.io's privacy policy (https://www.start.io/policy/privacy-policy/). You can manage ad consent in Settings.\n\nOffline Gameplay: All 21 puzzle games and saved progress work offline without blocking gameplay. Internet is only required when loading optional ads.\n\nSupport & Privacy Requests: teamjsrofficial517@gmail.com"
         LegalType.TERMS -> "Zyntra Puzzles is a free-to-play 21-game puzzle collection created by BRS Gaming Studio. Virtual coins, gems, stars, and boosters have no real-world monetary value and cannot be exchanged for cash. Optional rewarded ads grant bonuses only after full ad completion."
         LegalType.HELP -> "Need help? All puzzles can be played offline anytime. Rewarded ads depend on live network availability and Start.io ad fill. If an ad is not available right now, please retry shortly while continuing to play normally. Use Profile → Upload From Device to pick a custom emblem. Support: teamjsrofficial517@gmail.com"
-        LegalType.ABOUT -> "Zyntra Puzzles — Native Android Edition (v1.0.2)\nPlay • Solve • Unlock • Explore\n\nFeatures 21 native puzzle games including Arrow Puzzle (3 lives, Easy→Expert), drag-and-drop Block Puzzle with XP progression, Water Sort (520 levels), daily rewards, theme unlocks, offline gameplay, and Start.io advertising.\n\nDeveloper: BRS Gaming Studio\nEmail: teamjsrofficial517@gmail.com"
+        LegalType.ABOUT -> "Zyntra Puzzles — Native Android Edition (v1.0.4)\nPlay • Solve • Unlock • Explore\n\nFeatures 21 native puzzle games including Arrow Puzzle (3 lives, Easy→Expert), drag-and-drop Block Puzzle with XP progression, Water Sort (520 levels), daily rewards, theme unlocks, offline gameplay, and Start.io advertising.\n\nDeveloper: BRS Gaming Studio\nEmail: teamjsrofficial517@gmail.com"
     }
 
     AnimatedZyntraBackground(topColor = Color(0xFF1B1140), bottomColor = Color(0xFF080512)) {
